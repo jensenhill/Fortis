@@ -78,33 +78,19 @@ def _generate_ico_from_png(png_path: str, ico_path: str) -> bool:
     except Exception:
         return False
 
-# Check if an existing ICO file needs to be converted to RGBA format.  
-def _ico_needs_regeneration(ico_path: str) -> bool:
-    try:
-        from PIL import Image
-        with Image.open(ico_path) as img:
-            img_sizes = img.ico.sizes()
-            if not img_sizes:
-                return True
-        
-        for size in img_sizes:
-            frame = img.ico.getimage(size)
-            if frame.mode != "RGBA":
-                return True
-        return False
-
-    except Exception:
-        return True
 
 def _get_icon_path(static_dir: str) -> str | None:
     ico_path = os.path.join(static_dir, "logo.ico")
     png_path = os.path.join(static_dir, "logo.png")
+    
+    # GTK handles PNG far more reliably than ICO files on Linux
+    is_linux = sys.platform.lower().startswith("linux")
+    if is_linux:
+        if os.path.exists(png_path):
+            return png_path
+        return None
+
     if os.path.exists(ico_path):
-        # On Linux, regenerate the ICO file if it doesn't use RGBA
-        is_linux = sys.platform.lower().startswith("linux")
-        if is_linux and _ico_needs_regeneration(ico_path):
-            if os.path.exists(png_path):
-                _generate_ico_from_png(png_path, ico_path)
         return ico_path
     if os.path.exists(png_path):
         try:
