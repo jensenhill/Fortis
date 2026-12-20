@@ -15,23 +15,6 @@ THINK_OPEN = "<" + "think" + ">"
 THINK_CLOSE = "</" + "think" + ">"
 
 
-class _FakeLLM:
-    def __init__(self, record: list):
-        self._record = record
-
-    def create_chat_completion(self, messages, max_tokens, temperature, stop, stream=False):
-        self._record.append({"max_tokens": max_tokens, "temperature": temperature, "stream": stream})
-        return {"choices": [{"message": {"content": "ok"}}]}
-
-
-@pytest.fixture
-def fake_model(monkeypatch):
-    record = []
-    monkeypatch.setattr(llama_engine, "ensure_loaded", lambda: None)
-    monkeypatch.setattr(llama_engine, "_STATE", {"model": _FakeLLM(record), "path": "fake.gguf"})
-    return record
-
-
 def test_default_plain_chat_uses_2048(fake_model):
     asyncio.run(llama_engine.chat([{"role": "user", "content": "hi"}]))
     assert fake_model[0]["max_tokens"] == 2048

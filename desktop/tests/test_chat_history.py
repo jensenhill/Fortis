@@ -8,6 +8,7 @@ import io
 import json
 
 import pytest
+import core.report_intent as ri
 from fastapi.testclient import TestClient
 
 
@@ -108,7 +109,8 @@ def test_history_is_scoped_per_engagement(client):
     assert [t["content"] for t in hb if t["role"] == "user"] == ["question for B"]
 
 
-def test_report_turns_are_persisted_too(client):
+def test_report_turns_are_persisted_too(client, monkeypatch, fake_model):
+    monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Hist Co", "Report Turn")
     import io as _io
     client.post(
