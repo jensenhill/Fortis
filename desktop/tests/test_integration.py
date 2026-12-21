@@ -16,6 +16,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+import core.report_intent as ri
 from core.main import app as core_app
 from server.app import app as server_app
 from core.reports.schema import SecurityReport
@@ -431,7 +432,8 @@ def test_chat_stream_returns_text_plain(client):
 
 # ---- Report generation edge cases ---------------------------------------
 
-def test_report_generation_invalid_format(client):
+def test_report_generation_invalid_format(client, monkeypatch, fake_model):
+    monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Invalid Format Co", "Bad Format Test")
     client.post(
         "/upload",
@@ -446,7 +448,8 @@ def test_report_generation_invalid_format(client):
     assert "format must be one of" in resp.json()["detail"]
 
 
-def test_report_generation_engagement_not_found(client):
+def test_report_generation_engagement_not_found(client, monkeypatch, fake_model):
+    monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     resp = client.post(
         "/report/generate", json={"engagement_id": "nonexistent", "format": "docx"}
     )
