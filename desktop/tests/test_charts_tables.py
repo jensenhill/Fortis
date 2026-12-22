@@ -2,7 +2,6 @@
 Tests for chart rendering and table integration in reports.
 """
 
-
 import pytest
 
 from core.reports.charts import render_framework_chart, render_severity_chart
