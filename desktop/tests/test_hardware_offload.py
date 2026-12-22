@@ -6,7 +6,6 @@ sys.modules where a load is exercised, mirroring the mocking style of
 test_integration.py).
 """
 
-import os
 import sys
 import types
 
@@ -36,7 +35,6 @@ def engine_state(monkeypatch, tmp_path):
 def fake_llama(monkeypatch):
     """Installs a fake llama_cpp module; returns (constructed_kwargs, state)
     where state["fails"] controls how many Llama() constructions raise."""
-    import engine.llama_engine as le
 
     constructed = []
     state = {"fails": 0}
@@ -299,6 +297,7 @@ def test_physical_core_estimate_honors_explicit_threads(monkeypatch):
 
 def test_physical_core_estimate_halves_high_logical_counts(monkeypatch):
     import os as os_module
+
     from engine import hardware
 
     monkeypatch.setattr(settings, "n_threads", -1)
@@ -310,6 +309,7 @@ def test_physical_core_estimate_halves_high_logical_counts(monkeypatch):
 
 def test_physical_core_estimate_uses_logical_when_small(monkeypatch):
     import os as os_module
+
     from engine import hardware
 
     monkeypatch.setattr(settings, "n_threads", -1)
@@ -321,6 +321,7 @@ def test_physical_core_estimate_uses_logical_when_small(monkeypatch):
 
 def test_physical_core_estimate_minimum_one(monkeypatch):
     import os as os_module
+
     from engine import hardware
 
     monkeypatch.setattr(settings, "n_threads", -1)
@@ -334,7 +335,7 @@ def test_load_sync_auto_threads_uses_hardware_estimate(
     engine_state, fake_llama, monkeypatch
 ):
     constructed, _ = fake_llama
-    import engine.hardware as hardware
+    from engine import hardware
 
     monkeypatch.setattr(settings, "n_threads", -1)
     monkeypatch.setattr(hardware, "physical_core_estimate", lambda: 7)
@@ -420,6 +421,7 @@ def test_model_status_works_without_llama_cpp(engine_state, monkeypatch):
 
 def test_model_status_endpoint_exposes_hardware_fields():
     from fastapi.testclient import TestClient
+
     from server.app import app as server_app
 
     with TestClient(server_app) as client:

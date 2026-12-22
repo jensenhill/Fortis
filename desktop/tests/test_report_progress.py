@@ -7,7 +7,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core import progress
-from core.main import app as core_app
 from core.config import settings
 
 FAKE_REPORT = {
@@ -216,7 +215,7 @@ def test_flat_report_progress_single_step(client):
 
 
 def test_slow_backend_doubles_map_batch_tokens(monkeypatch):
-    import core.analysis as analysis
+    from core import analysis
 
     monkeypatch.setattr(settings, "engine_slow_backend", True)
     assert analysis._effective_batch_tokens() == settings.map_batch_tokens * 2
@@ -225,7 +224,7 @@ def test_slow_backend_doubles_map_batch_tokens(monkeypatch):
 
 
 def test_map_reduce_plan_uses_effective_batch_size(monkeypatch):
-    import core.analysis as analysis
+    from core import analysis
 
     calls = []
 
@@ -245,7 +244,7 @@ def test_report_failure_marks_progress_failed(client, monkeypatch):
     eng = _make_engagement(client, "Fail Co", "Progress Fail")
     _upload(client, eng["id"], "password=hunter2\n")
 
-    import core.analysis as analysis
+    from core import analysis
 
     def boom(*a, **k):
         raise ValueError("Analysis model returned malformed output. Try again.")

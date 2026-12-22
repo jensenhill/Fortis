@@ -2,21 +2,18 @@
 Tests for chart rendering and table integration in reports.
 """
 
-import os
 
 import pytest
 
-from core.reports.schema import (
-    SecurityReport,
-    Finding,
-    severity_counts,
-    framework_counts,
-    SEVERITY_ORDER,
-)
-from core.reports.charts import render_severity_chart, render_framework_chart
+from core.reports.charts import render_framework_chart, render_severity_chart
 from core.reports.docx_report import render_docx
-from core.reports.pptx_report import render_pptx
-from core.reports.pdf_report import render_pdf
+from core.reports.schema import (
+    SEVERITY_ORDER,
+    Finding,
+    SecurityReport,
+    framework_counts,
+    severity_counts,
+)
 
 
 @pytest.fixture

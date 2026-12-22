@@ -7,8 +7,6 @@ when a JSON-mode analysis call is detected. Never touches the network.
 """
 
 import asyncio
-import json
-from typing import List, Dict
 
 _FAKE_REPORT = {
     "title": "Stub Security Assessment",
@@ -33,17 +31,17 @@ _FAKE_REPORT = {
 }
 
 
-def _looks_like_map_prompt(messages: List[Dict[str, str]]) -> bool:
+def _looks_like_map_prompt(messages: list[dict[str, str]]) -> bool:
     system = messages[0].get("content", "") if messages else ""
     return "ONE batch of excerpts" in system
 
 
-def _looks_like_reduce_prompt(messages: List[Dict[str, str]]) -> bool:
+def _looks_like_reduce_prompt(messages: list[dict[str, str]]) -> bool:
     system = messages[0].get("content", "") if messages else ""
     return "already reviewed a client's full document set" in system
 
 
-def _last_user_text(messages: List[Dict[str, str]]) -> str:
+def _last_user_text(messages: list[dict[str, str]]) -> str:
     for m in reversed(messages):
         if m.get("role") == "user":
             return m.get("content", "")
@@ -71,7 +69,7 @@ _STUB_TABLE_REPLY = (
 )
 
 
-def _looks_like_diagram_request(messages: List[Dict[str, str]]) -> bool:
+def _looks_like_diagram_request(messages: list[dict[str, str]]) -> bool:
     text = _last_user_text(messages)
     return (
         "exactly ONE mermaid code block" in text
@@ -79,13 +77,13 @@ def _looks_like_diagram_request(messages: List[Dict[str, str]]) -> bool:
     )
 
 
-def _looks_like_table_request(messages: List[Dict[str, str]]) -> bool:
+def _looks_like_table_request(messages: list[dict[str, str]]) -> bool:
     text = _last_user_text(messages)
     return "GitHub-flavored" in text or "well-formed markdown table" in text
 
 
 async def chat(
-    messages: List[Dict[str, str]],
+    messages: list[dict[str, str]],
     temperature: float = 0.2,
     json_mode: bool = False,
     max_tokens: int | None = None,
@@ -110,7 +108,7 @@ async def chat(
     return "This is a stub conversational reply from Fortis (no model loaded)."
 
 
-async def chat_stream(messages: List[Dict[str, str]], temperature: float = 0.2):
+async def chat_stream(messages: list[dict[str, str]], temperature: float = 0.2):
     text = await chat(messages)
     for word in text.split(" "):
         yield word + " "

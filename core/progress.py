@@ -6,10 +6,9 @@ publish where it is so the UI can poll instead of appearing hung.
 """
 
 import threading
-from typing import Dict
 
 _LOCK = threading.Lock()
-_STATE: Dict = {
+_STATE: dict = {
     "active": False,
     "stage": "idle",
     "done": 0,
@@ -71,6 +70,6 @@ def reset() -> None:
         _STATE.update(active=False, stage="idle", done=0, total=0, detail="")
 
 
-def snapshot() -> Dict:
+def snapshot() -> dict:
     with _LOCK:
         return dict(_STATE)

@@ -5,9 +5,9 @@ All tests are offline: monkeypatched HF API calls, temp directories for models.
 
 import os
 import tempfile
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ---- Catalog shape tests ----------------------------------------------------
 
@@ -186,7 +186,7 @@ def test_list_local_models_recursive(temp_models_dir):
 
 
 def test_tier_status_includes_extended_keys(temp_models_dir):
-    from engine.model_manager import tier_status, TIERS
+    from engine.model_manager import TIERS, tier_status
 
     status = tier_status()
     for tier_id in TIERS:
@@ -202,7 +202,7 @@ def test_tier_status_includes_extended_keys(temp_models_dir):
 
 
 def test_current_tier_and_tier_status_with_fake_files(temp_models_dir, monkeypatch):
-    from engine.model_manager import current_tier, tier_status, set_selection, TIERS
+    from engine.model_manager import current_tier, set_selection, tier_status
 
     subdir = os.path.join(temp_models_dir, "Llama-3.1-8B-Q3_K_M-GGUF")
     os.makedirs(subdir)
@@ -321,7 +321,7 @@ def test_cti_preset_mentions_attack():
 
 
 def test_build_chat_messages_with_grc_role_injects_preset():
-    from core.rag import ROLE_PRESETS, build_chat_messages, SYSTEM_PERSONA
+    from core.rag import ROLE_PRESETS, SYSTEM_PERSONA, build_chat_messages
 
     messages = build_chat_messages("test-eng", "test message", role="grc")
     system_content = messages[0]["content"]
@@ -331,7 +331,7 @@ def test_build_chat_messages_with_grc_role_injects_preset():
 
 
 def test_build_chat_messages_with_none_role_uses_system_persona_only():
-    from core.rag import ROLE_PRESETS, build_chat_messages, SYSTEM_PERSONA
+    from core.rag import ROLE_PRESETS, SYSTEM_PERSONA, build_chat_messages
 
     messages = build_chat_messages("test-eng", "test message", role=None)
     system_content = messages[0]["content"]
@@ -342,7 +342,7 @@ def test_build_chat_messages_with_none_role_uses_system_persona_only():
 
 
 def test_build_chat_messages_with_bogus_role_uses_system_persona_only():
-    from core.rag import ROLE_PRESETS, build_chat_messages, SYSTEM_PERSONA
+    from core.rag import ROLE_PRESETS, SYSTEM_PERSONA, build_chat_messages
 
     messages = build_chat_messages("test-eng", "test message", role="bogus")
     system_content = messages[0]["content"]
@@ -357,6 +357,7 @@ def test_build_chat_messages_with_bogus_role_uses_system_persona_only():
 
 def test_chat_endpoint_role_reaches_build_chat_messages(monkeypatch):
     from fastapi.testclient import TestClient
+
     from core.main import app as core_app
     from core.routers import chat as chat_router
 
@@ -393,6 +394,7 @@ def test_chat_endpoint_role_reaches_build_chat_messages(monkeypatch):
 
 def test_chat_endpoint_unknown_role_coerced(monkeypatch):
     from fastapi.testclient import TestClient
+
     from core.main import app as core_app
     from core.routers import chat as chat_router
 
@@ -430,6 +432,7 @@ def test_chat_endpoint_unknown_role_coerced(monkeypatch):
 
 def test_chat_stream_endpoint_role_reaches_build_chat_messages(monkeypatch):
     from fastapi.testclient import TestClient
+
     from core.main import app as core_app
     from core.routers import chat as chat_router
 
@@ -473,9 +476,8 @@ def test_chat_stream_endpoint_role_reaches_build_chat_messages(monkeypatch):
 
 
 def test_orchestrator_chat_turn_role_passes_to_chat(monkeypatch):
+    from core import rag, store
     from server.orchestration import Orchestrator
-    from core import rag
-    from core import store
 
     captured_role = {}
 
@@ -526,13 +528,14 @@ def test_orchestrator_chat_turn_role_passes_to_chat(monkeypatch):
 
 
 def test_model_select_sets_n_ctx_from_tier(monkeypatch):
-    from server.app import app
-    from fastapi.testclient import TestClient
-    from core.config import settings
-    import engine.model_manager as model_manager
-    import engine.llama_engine as llama_engine
-    import tempfile
     import os
+    import tempfile
+
+    from fastapi.testclient import TestClient
+
+    from core.config import settings
+    from engine import llama_engine, model_manager
+    from server.app import app
 
     # Prevent the test from loading/unloading the dummy model, loading it in a temporary directory instead.
     monkeypatch.setattr(

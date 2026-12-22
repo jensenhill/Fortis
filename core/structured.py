@@ -7,7 +7,6 @@ validates the model's reply so the caller can decide on a repair retry.
 """
 
 import re
-from typing import Dict, List, Optional
 
 DiagramKind = str
 TableKind = str
@@ -48,7 +47,7 @@ _TABLE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
 _TABLE_SEP_RE = re.compile(r"^\s*\|[\s:\-|]+\|\s*$")
 
 
-def detect_structured_output_request(text: str) -> Optional[str]:
+def detect_structured_output_request(text: str) -> str | None:
     t = (text or "").lower()
     if not t.strip():
         return None
@@ -59,7 +58,7 @@ def detect_structured_output_request(text: str) -> Optional[str]:
     return None
 
 
-FORMAT_INSTRUCTIONS: Dict[str, str] = {
+FORMAT_INSTRUCTIONS: dict[str, str] = {
     "diagram": (
         "When a diagram helps answer the request, include exactly ONE mermaid code "
         "block in your markdown reply, fenced like:\n"
@@ -100,7 +99,7 @@ FORMAT_INSTRUCTIONS: Dict[str, str] = {
     ),
 }
 
-REPAIR_INSTRUCTIONS: Dict[str, str] = {
+REPAIR_INSTRUCTIONS: dict[str, str] = {
     "diagram": (
         "Your previous reply's mermaid block was not valid. Rewrite the full answer "
         "with ONE corrected mermaid block: first line exactly `flowchart TD` or "
@@ -118,7 +117,7 @@ REPAIR_INSTRUCTIONS: Dict[str, str] = {
 }
 
 
-def extract_mermaid_blocks(reply: str) -> List[str]:
+def extract_mermaid_blocks(reply: str) -> list[str]:
     if not reply:
         return []
     blocks = re.findall(r"```mermaid\s*\n(.*?)```", reply, re.DOTALL)
@@ -176,10 +175,8 @@ def is_valid_gfm_table(reply: str) -> bool:
     return best >= 3
 
 
-def _split_row(line: str) -> List[str]:
+def _split_row(line: str) -> list[str]:
     t = line.strip()
-    if t.startswith("|"):
-        t = t[1:]
-    if t.endswith("|"):
-        t = t[:-1]
+    t = t.removeprefix("|")
+    t = t.removesuffix("|")
     return [c.strip() for c in t.split("|")]

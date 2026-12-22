@@ -29,8 +29,8 @@ retrieval and report generation, no code changes needed.
 import argparse
 import sys
 
-from ..ingestion import extract_text, chunk_text
 from .. import vectorstore
+from ..ingestion import chunk_text, extract_text
 
 
 def load_framework_document(framework: str, file_path: str) -> int:

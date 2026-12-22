@@ -10,11 +10,8 @@ conftest.py for the environment (hash-stub embeddings, RERANK_BACKEND=none).
 import asyncio
 import time
 
-import pytest
-
 from core import bm25, config, ingestion, rag, vectorstore
 from core.condense import condense_query, heuristic_condense
-
 
 # ---- BM25 tokenization -------------------------------------------------------
 

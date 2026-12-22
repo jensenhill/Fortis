@@ -24,13 +24,13 @@ import json
 import logging
 import os
 import threading
-from typing import Callable, Dict, List, Optional
+from collections.abc import Callable
 
 from core.config import settings
 
 logger = logging.getLogger(__name__)
 
-TIERS: Dict[str, dict] = {
+TIERS: dict[str, dict] = {
     "0.8b": {
         "repo": "unsloth/Qwen3.5-0.8B-GGUF",
         "quant": "q4_k_m",
@@ -131,7 +131,7 @@ _LOCK = threading.Lock()
 # ---- Active model state ---------------------------------------------------
 
 
-def current_selection() -> Optional[str]:
+def current_selection() -> str | None:
     """Absolute path of the selected GGUF, if it exists on disk."""
     try:
         with open(_STATE_FILE) as f:
@@ -143,7 +143,7 @@ def current_selection() -> Optional[str]:
     return None
 
 
-def current_tier() -> Optional[str]:
+def current_tier() -> str | None:
     path = current_selection()
     if not path:
         return None
@@ -230,7 +230,7 @@ def download_progress() -> dict:
 
 
 def download_tier(
-    tier_id: str, progress_cb: Optional[Callable[[float], None]] = None
+    tier_id: str, progress_cb: Callable[[float], None] | None = None
 ) -> str:
     """Downloads the tier's GGUF (resumable) and selects it. Blocking; call
     from a worker thread. Returns the local path."""

@@ -1,4 +1,5 @@
-from typing import Dict, List, Literal, Optional
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
@@ -12,9 +13,9 @@ class Finding(BaseModel):
     evidence: str = Field(
         description="Quoted or paraphrased evidence from the source document"
     )
-    source_file: Optional[str] = None
-    framework: Optional[FrameworkName] = None
-    control_id: Optional[str] = None
+    source_file: str | None = None
+    framework: FrameworkName | None = None
+    control_id: str | None = None
     remediation: str
 
 
@@ -25,10 +26,10 @@ class SecurityReport(BaseModel):
     )
     scope: str
     executive_summary: str
-    findings: List[Finding]
+    findings: list[Finding]
     overall_risk_rating: SeverityLevel
-    recommendations_summary: List[str]
-    diagram: Optional[str] = Field(
+    recommendations_summary: list[str]
+    diagram: str | None = Field(
         default=None,
         description="Optional mermaid flowchart source describing the client architecture or data flow",
     )
@@ -37,7 +38,7 @@ class SecurityReport(BaseModel):
 SEVERITY_ORDER = ["Critical", "High", "Medium", "Low", "Informational"]
 
 
-def severity_counts(report: SecurityReport) -> Dict[str, int]:
+def severity_counts(report: SecurityReport) -> dict[str, int]:
     counts = {sev: 0 for sev in SEVERITY_ORDER}
     for finding in report.findings:
         if finding.severity in counts:
@@ -45,8 +46,8 @@ def severity_counts(report: SecurityReport) -> Dict[str, int]:
     return counts
 
 
-def framework_counts(report: SecurityReport) -> Dict[str, int]:
-    counts: Dict[str, int] = {}
+def framework_counts(report: SecurityReport) -> dict[str, int]:
+    counts: dict[str, int] = {}
     for finding in report.findings:
         if finding.framework:
             counts[finding.framework] = counts.get(finding.framework, 0) + 1

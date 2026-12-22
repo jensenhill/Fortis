@@ -4,13 +4,12 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from .. import report_intent
-from ..config import settings
-from .. import store
+from .. import report_intent, store
 from ..analysis import generate_security_report
+from ..config import settings
 from ..reports.docx_report import render_docx
-from ..reports.pptx_report import render_pptx
 from ..reports.pdf_report import render_pdf
+from ..reports.pptx_report import render_pptx
 
 router = APIRouter(prefix="/report", tags=["report"])
 

@@ -2,26 +2,25 @@ import os
 import tempfile
 from datetime import datetime
 
-from reportlab.lib.pagesizes import LETTER
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
 from reportlab.lib import colors
+from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
 from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer,
-    PageBreak,
+    Image,
     ListFlowable,
     ListItem,
-    Image,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
     Table,
     TableStyle,
 )
-from reportlab.lib.enums import TA_LEFT
 
-from .schema import SecurityReport, SEVERITY_ORDER
-from .charts import render_severity_chart, render_framework_chart
 from ..structured import is_valid_mermaid
+from .charts import render_framework_chart, render_severity_chart
+from .schema import SEVERITY_ORDER, SecurityReport
 
 SEVERITY_COLORS = {
     "Critical": colors.HexColor("#8B0000"),

@@ -8,13 +8,13 @@ import os
 import pytest
 
 from core.structured import (
-    detect_structured_output_request,
     FORMAT_INSTRUCTIONS,
     REPAIR_INSTRUCTIONS,
+    detect_structured_output_request,
     extract_mermaid_blocks,
+    is_valid_gfm_table,
     is_valid_mermaid,
     reply_has_valid_diagram,
-    is_valid_gfm_table,
 )
 
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures", "structured")

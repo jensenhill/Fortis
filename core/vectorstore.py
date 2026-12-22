@@ -1,12 +1,11 @@
 import uuid
-from typing import List, Dict, Optional
 
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 
-from .config import settings
 from . import bm25 as bm25_index
-from .embeddings import embed_texts, embed_query
+from .config import settings
+from .embeddings import embed_query, embed_texts
 
 _client = chromadb.PersistentClient(
     path=settings.chroma_persist_dir,
@@ -23,7 +22,7 @@ _frameworks = _client.get_or_create_collection(FRAMEWORKS_COLLECTION)
 def add_user_document_chunks(
     engagement_id: str,
     filename: str,
-    chunks: List[str],
+    chunks: list[str],
 ) -> int:
     if not chunks:
         return 0
@@ -43,7 +42,7 @@ def add_user_document_chunks(
     return len(chunks)
 
 
-def query_user_documents(engagement_id: str, query: str, top_k: int) -> List[Dict]:
+def query_user_documents(engagement_id: str, query: str, top_k: int) -> list[dict]:
     result = _user_docs.query(
         query_embeddings=[embed_query(query)],
         n_results=top_k,
@@ -53,8 +52,8 @@ def query_user_documents(engagement_id: str, query: str, top_k: int) -> List[Dic
 
 
 def query_frameworks(
-    query: str, top_k: int, framework: Optional[str] = None
-) -> List[Dict]:
+    query: str, top_k: int, framework: str | None = None
+) -> list[dict]:
     where = {"framework": framework} if framework else None
     result = _frameworks.query(
         query_embeddings=[embed_query(query)],
@@ -65,7 +64,7 @@ def query_frameworks(
 
 
 def seed_framework_chunks(
-    framework: str, chunks: List[Dict[str, str]], force: bool = False
+    framework: str, chunks: list[dict[str, str]], force: bool = False
 ) -> None:
     """chunks: list of dicts with at least {"id": control_id, "text": control_text}.
     Optional keys (title, version, source_url, function, category) are carried
@@ -101,7 +100,7 @@ def seed_framework_chunks(
 
 
 def load_verbatim_framework_document(
-    framework: str, source_name: str, chunks: List[str]
+    framework: str, source_name: str, chunks: list[str]
 ) -> int:
     """Ingests a user-supplied official standard document (e.g. the literal
     NIST/OWASP/CIS PDF, parsed and chunked the same way as an uploaded client
@@ -134,7 +133,7 @@ def load_verbatim_framework_document(
     return len(chunks)
 
 
-def get_document_chunks(engagement_id: str, filename: str) -> List[str]:
+def get_document_chunks(engagement_id: str, filename: str) -> list[str]:
     """Returns all chunks for one uploaded file, in original order -- used by
     the map-reduce analysis pass to process a full document rather than a
     similarity-search subset."""
@@ -148,7 +147,7 @@ def get_document_chunks(engagement_id: str, filename: str) -> List[str]:
     return [text for _, text in pairs]
 
 
-def list_engagement_files(engagement_id: str) -> List[str]:
+def list_engagement_files(engagement_id: str) -> list[str]:
     result = _user_docs.get(where={"engagement_id": engagement_id})
     return sorted({m["filename"] for m in result["metadatas"]})
 
@@ -161,12 +160,12 @@ def clear_engagement(engagement_id: str) -> None:
 
 
 def _rrf_fuse(
-    dense_hits: List[Dict], bm25_hits: List[Dict], top_k: int, k: int
-) -> List[Dict]:
+    dense_hits: list[dict], bm25_hits: list[dict], top_k: int, k: int
+) -> list[dict]:
     """Reciprocal Rank Fusion of dense and BM25 result lists. Hits are keyed
     by (text, metadata) identity since dense hits carry no chroma id."""
 
-    def _key(hit: Dict):
+    def _key(hit: dict):
         return (hit["text"], tuple(sorted((hit["metadata"] or {}).items())))
 
     fused = {}
@@ -182,7 +181,7 @@ def _rrf_fuse(
 
 def query_user_documents_hybrid(
     engagement_id: str, query: str, top_k: int, candidate_multiplier: int = 4
-) -> List[Dict]:
+) -> list[dict]:
     """Dense retrieval fused with BM25 keyword scoring (RRF). The BM25 index
     is scoped to the engagement via a metadata getter, mirroring the dense
     where filter. Returns the same shape as query_user_documents."""
@@ -206,8 +205,8 @@ def query_frameworks_hybrid(
     query: str,
     top_k: int,
     candidate_multiplier: int = 4,
-    framework: Optional[str] = None,
-) -> List[Dict]:
+    framework: str | None = None,
+) -> list[dict]:
     """Hybrid retrieval against the framework collection; optional framework
     filter applies to both the dense where clause and the BM25 predicate."""
     dense = query_frameworks(query, top_k * candidate_multiplier, framework=framework)
@@ -229,7 +228,7 @@ def query_frameworks_hybrid(
     return _rrf_fuse(dense, bm25_hits, top_k, settings.bm25_rrf_k)
 
 
-def _flatten(result: Dict) -> List[Dict]:
+def _flatten(result: dict) -> list[dict]:
     out = []
     docs = result.get("documents", [[]])[0]
     metas = result.get("metadatas", [[]])[0]

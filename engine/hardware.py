@@ -13,11 +13,10 @@ Detects, best-effort and without hard dependencies:
 import ctypes
 import os
 import platform
+import re
 import shutil
 import subprocess
-import re
 from dataclasses import dataclass
-from typing import Dict
 
 
 @dataclass
@@ -160,7 +159,7 @@ def _vram_gb() -> float:
             match = re.search(r"Video memory:\s*(\d+)\s*MB", out.stdout, re.IGNORECASE)
             if match:
                 return int(match.group(1)) / 1024.0
-        except Exception as e:
+        except Exception:
             pass
     return 0.0
 
@@ -173,7 +172,7 @@ def detect() -> Hardware:
     return Hardware(ram_gb=_ram_gb(), vram_gb=_vram_gb(), has_nvidia=_has_nvidia())
 
 
-def suggest_tiers(hw: Hardware) -> Dict[str, str]:
+def suggest_tiers(hw: Hardware) -> dict[str, str]:
     """Picks model tier ids for each role based on hardware.
 
     Matrix:

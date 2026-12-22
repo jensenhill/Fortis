@@ -1,11 +1,8 @@
-import os
-from typing import Optional, List
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from .. import store, vectorstore
-from ..config import settings
 
 router = APIRouter(prefix="/engagements", tags=["engagements"])
 
@@ -44,7 +41,7 @@ async def create_engagement(req: EngagementCreate):
 
 
 @router.get("")
-async def list_engagements(client_id: Optional[str] = None):
+async def list_engagements(client_id: str | None = None):
     return store.list_engagements(client_id)
 
 
