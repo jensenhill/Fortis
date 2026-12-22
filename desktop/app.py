@@ -6,13 +6,14 @@ browser when pywebview is not installed.
 
 import argparse
 import atexit
+import http
 import os
 import sys
 import tempfile
 import threading
 import time
-import urllib.request
 import webbrowser
+from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -177,6 +178,22 @@ def _inject_external_link_handler(window) -> None:
         pass
 
 
+def _check_health(app_url: str) -> bool:
+    """Check the FastAPI health endpoint securely."""
+    parsed = urlparse(app_url)
+
+    if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or parsed.port is None:
+        raise ValueError("Invalid local app URL")
+
+    connection = http.client.HTTPConnection("127.0.0.1", parsed.port, timeout=2)
+    try:
+        connection.request("GET", "/health")
+        response = connection.getresponse()
+        return response.status == 200
+    finally:
+        connection.close
+
+
 def main() -> None:
     global _server, _server_thread
 
@@ -210,9 +227,9 @@ def main() -> None:
     health_error = None
     for _ in range(50):
         try:
-            urllib.request.urlopen(app_url + "/health", timeout=1)
-            health_ok = True
-            break
+            health_ok = _check_health(app_url=app_url)
+            if health_ok:
+                break
         except Exception as e:
             health_error = str(e)
             time.sleep(0.2)
