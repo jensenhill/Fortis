@@ -8,9 +8,7 @@ loading a real model and without any async pytest plugin (plain asyncio.run).
 
 import asyncio
 
-import pytest
-
-import engine.llama_engine as llama_engine
+from engine import llama_engine
 
 THINK_OPEN = "<" + "think" + ">"
 THINK_CLOSE = "</" + "think" + ">"

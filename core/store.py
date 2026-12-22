@@ -16,8 +16,7 @@ Concepts:
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
-from typing import List, Dict, Optional
+from datetime import UTC, datetime
 
 from .config import settings
 
@@ -76,7 +75,7 @@ def init_db() -> None:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def clean(text: str) -> str:
@@ -96,7 +95,7 @@ def _slugify(text: str, max_len: int = 40) -> str:
 # ---- Clients ----------------------------------------------------------
 
 
-def get_or_create_client(name: str) -> Dict:
+def get_or_create_client(name: str) -> dict:
     name = clean(name).strip()
     with _conn() as conn:
         row = conn.execute("SELECT * FROM clients WHERE name = ?", (name,)).fetchone()
@@ -119,7 +118,7 @@ def get_or_create_client(name: str) -> Dict:
         return {"id": client_id, "name": name, "created_at": _now()}
 
 
-def list_clients() -> List[Dict]:
+def list_clients() -> list[dict]:
     with _conn() as conn:
         rows = conn.execute("SELECT * FROM clients ORDER BY name").fetchall()
         return [dict(r) for r in rows]
@@ -128,7 +127,7 @@ def list_clients() -> List[Dict]:
 # ---- Engagements --------------------------------------------------------
 
 
-def create_engagement(client_name: str, engagement_name: str, notes: str = "") -> Dict:
+def create_engagement(client_name: str, engagement_name: str, notes: str = "") -> dict:
     client = get_or_create_client(clean(client_name))
     engagement_name = clean(engagement_name).strip()
     notes = clean(notes)
@@ -164,7 +163,7 @@ def create_engagement(client_name: str, engagement_name: str, notes: str = "") -
         }
 
 
-def list_engagements(client_id: Optional[str] = None) -> List[Dict]:
+def list_engagements(client_id: str | None = None) -> list[dict]:
     with _conn() as conn:
         if client_id:
             rows = conn.execute(
@@ -181,7 +180,7 @@ def list_engagements(client_id: Optional[str] = None) -> List[Dict]:
         return [dict(r) for r in rows]
 
 
-def get_engagement(engagement_id: str) -> Optional[Dict]:
+def get_engagement(engagement_id: str) -> dict | None:
     with _conn() as conn:
         row = conn.execute(
             "SELECT e.*, c.name AS client_name FROM engagements e "
@@ -191,7 +190,7 @@ def get_engagement(engagement_id: str) -> Optional[Dict]:
         return dict(row) if row else None
 
 
-def find_engagement_by_names(client_name: str, engagement_name: str) -> Optional[Dict]:
+def find_engagement_by_names(client_name: str, engagement_name: str) -> dict | None:
     with _conn() as conn:
         row = conn.execute(
             "SELECT e.*, c.name AS client_name FROM engagements e "
@@ -234,7 +233,7 @@ def set_active_engagement(user_id: str, engagement_id: str) -> None:
         )
 
 
-def get_active_engagement(user_id: str) -> Optional[Dict]:
+def get_active_engagement(user_id: str) -> dict | None:
     with _conn() as conn:
         row = conn.execute(
             "SELECT engagement_id FROM active_engagement WHERE user_id = ?",
@@ -279,7 +278,7 @@ def append_chat_message(engagement_id: str, role: str, content: str) -> int:
         return cur.lastrowid
 
 
-def get_chat_history(engagement_id: str, limit: int = CHAT_HISTORY_CAP) -> List[Dict]:
+def get_chat_history(engagement_id: str, limit: int = CHAT_HISTORY_CAP) -> list[dict]:
     """Returns persisted turns oldest-first, capped at the most recent *limit*."""
     if not get_engagement(engagement_id):
         raise KeyError(f"Engagement '{engagement_id}' not found.")

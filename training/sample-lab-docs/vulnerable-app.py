@@ -4,15 +4,14 @@ Intentionally contains security vulnerabilities for analysis.
 This represents a simplified user management API.
 """
 
-import os
-import sqlite3
-import pickle
 import hashlib
+import os
+import pickle
+import sqlite3
 import subprocess
-import yaml
-import tempfile
 
-from flask import Flask, request, jsonify
+import yaml
+from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 

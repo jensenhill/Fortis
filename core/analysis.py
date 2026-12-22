@@ -24,14 +24,14 @@ router) don't need to know or care which path ran.
 
 import json
 import logging
-from typing import List, Dict, Tuple
 
-from . import vectorstore, store, progress
-from .config import settings
 from engine import chat
+
+from . import progress, store, vectorstore
+from .config import settings
 from .reports.schema import SecurityReport
-from .token_utils import count_tokens
 from .structured import is_valid_mermaid
+from .token_utils import count_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -159,10 +159,10 @@ def _token_count(text: str) -> int:
     return count_tokens(text)
 
 
-def _batch_chunks(chunks: List[str], max_tokens: int) -> List[List[str]]:
+def _batch_chunks(chunks: list[str], max_tokens: int) -> list[list[str]]:
     """Groups consecutive chunks into batches that each fit under max_tokens."""
-    batches: List[List[str]] = []
-    current: List[str] = []
+    batches: list[list[str]] = []
+    current: list[str] = []
     current_tokens = 0
     for chunk in chunks:
         chunk_tokens = _token_count(chunk)
@@ -177,7 +177,7 @@ def _batch_chunks(chunks: List[str], max_tokens: int) -> List[List[str]]:
 
 
 def _framework_context_block() -> str:
-    seen: Dict[Tuple[str, str], Dict] = {}
+    seen: dict[tuple[str, str], dict] = {}
     for q in FRAMEWORK_PROBE_QUERIES:
         for h in vectorstore.query_frameworks(q, top_k=2):
             meta = h["metadata"]
@@ -204,7 +204,7 @@ def _engagement_header(engagement_id: str) -> str:
     )
 
 
-async def _call_json(system_prompt: str, user_content: str) -> Dict:
+async def _call_json(system_prompt: str, user_content: str) -> dict:
     try:
         return await _call_json_once(system_prompt, user_content)
     except (json.JSONDecodeError, ValueError):
@@ -216,7 +216,7 @@ async def _call_json(system_prompt: str, user_content: str) -> Dict:
         raise ValueError("Analysis model returned malformed output. Try again.")
 
 
-async def _call_json_once(system_prompt: str, user_content: str) -> Dict:
+async def _call_json_once(system_prompt: str, user_content: str) -> dict:
     raw = await chat(
         [
             {"role": "system", "content": system_prompt},
@@ -228,7 +228,7 @@ async def _call_json_once(system_prompt: str, user_content: str) -> Dict:
     return _parse_json_response(raw)
 
 
-def _parse_json_response(text: str) -> Dict:
+def _parse_json_response(text: str) -> dict:
     import re
 
     pattern = r"```(?:json)?\s*(.*?)\s*```"
@@ -284,11 +284,11 @@ def _effective_batch_tokens() -> int:
 
 
 def _plan_map_batches(
-    engagement_id: str, filenames: List[str], max_tokens: int
-) -> List[Tuple[str, List[List[str]]]]:
+    engagement_id: str, filenames: list[str], max_tokens: int
+) -> list[tuple[str, list[list[str]]]]:
     """Pre-plans every file's batches once so progress totals are exact and
     slow backends can use fewer, larger LLM calls."""
-    plan: List[Tuple[str, List[List[str]]]] = []
+    plan: list[tuple[str, list[list[str]]]] = []
     for filename in filenames:
         chunks = vectorstore.get_document_chunks(engagement_id, filename)
         plan.append((filename, _batch_chunks(chunks, max_tokens)))
@@ -296,10 +296,10 @@ def _plan_map_batches(
 
 
 async def _map_document(
-    filename: str, batches: List[List[str]]
-) -> Tuple[List[Dict], List[str]]:
-    all_findings: List[Dict] = []
-    all_key_points: List[str] = []
+    filename: str, batches: list[list[str]]
+) -> tuple[list[dict], list[str]]:
+    all_findings: list[dict] = []
+    all_key_points: list[str] = []
 
     for batch_num, batch in enumerate(batches, start=1):
         content = (
@@ -327,8 +327,8 @@ async def _generate_map_reduce(
         detail=f"{sum(len(b) for _, b in plan)} batches across {len(filenames)} file(s)",
     )
 
-    all_candidate_findings: List[Dict] = []
-    file_summaries: List[str] = []
+    all_candidate_findings: list[dict] = []
+    file_summaries: list[str] = []
 
     for filename, batches in plan:
         findings, key_points = await _map_document(filename, batches)

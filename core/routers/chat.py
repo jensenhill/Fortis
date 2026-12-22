@@ -1,23 +1,23 @@
-from typing import List, Dict, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from engine import chat, chat_stream
+
 from .. import rag, store
 from .. import report_intent as ri
-from ..config import settings
 from ..condense import condense_query
+from ..config import settings
 from ..rag import ROLE_PRESETS
 from ..structured import (
     FORMAT_INSTRUCTIONS,
     REPAIR_INSTRUCTIONS,
     detect_structured_output_request,
-    reply_has_valid_diagram,
     is_valid_gfm_table,
+    reply_has_valid_diagram,
 )
 from .report import generate_report_result
-from engine import chat, chat_stream
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -25,8 +25,8 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 class ChatRequest(BaseModel):
     engagement_id: str
     message: str
-    history: Optional[List[Dict[str, str]]] = None
-    role: Optional[str] = None
+    history: list[dict[str, str]] | None = None
+    role: str | None = None
 
 
 def _require_engagement(engagement_id: str) -> None:
@@ -50,7 +50,7 @@ async def _persist_turn(
 
 
 async def run_structured_turn(
-    engagement_id: str, message: str, history, intent: str, role: Optional[str] = None
+    engagement_id: str, message: str, history, intent: str, role: str | None = None
 ) -> str:
     if role is not None and role not in ROLE_PRESETS:
         role = None

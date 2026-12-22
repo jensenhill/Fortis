@@ -12,12 +12,11 @@ reasoning tags at these temperatures.
 """
 
 import asyncio
-import json
 import logging
 import os
 import threading
 import time
-from typing import List, Dict, Optional
+from typing import Optional
 
 from core.config import settings
 
@@ -35,7 +34,7 @@ _STATE: dict = {
 _STOP_TOKENS = ["<|im_end|>", "</think>"]
 
 
-def current_model_path() -> Optional[str]:
+def current_model_path() -> str | None:
     """Path of the model that should be used, or None if none is available.
     Priority: FORTIS_MODEL_PATH env var, then the model manager's selection,
     then the newest GGUF in the models dir."""
@@ -65,7 +64,7 @@ def current_model_path() -> Optional[str]:
     return None
 
 
-def model_status() -> Optional[str]:
+def model_status() -> str | None:
     """None if a model is loaded or loadable, else a human-readable warning."""
     if _STATE["model"] is not None:
         return None
@@ -95,7 +94,7 @@ def _backend_wheel() -> str:
         return "cpu"
 
 
-def hardware_status(hw: Optional["Hardware"] = None) -> Dict[str, object]:
+def hardware_status(hw: Optional["Hardware"] = None) -> dict[str, object]:
     """Hardware/offload snapshot for /api/model/status. `offload` is
     "unknown" before the first load; a zero layer count is reported as "cpu"
     even when CUDA is available so the UI can warn about failed offload."""
@@ -125,7 +124,7 @@ def hardware_status(hw: Optional["Hardware"] = None) -> Dict[str, object]:
     }
 
 
-def _auto_gpu_layers(path: Optional[str] = None) -> int:
+def _auto_gpu_layers(path: str | None = None) -> int:
     """Chooses n_gpu_layers when settings.n_gpu_layers is -1 (auto).
 
     An explicit value >= 0 is passed through verbatim. With a usable CUDA
@@ -158,7 +157,7 @@ def _auto_gpu_layers(path: Optional[str] = None) -> int:
         return 0
 
 
-def _model_size_gb(path: Optional[str]) -> float:
+def _model_size_gb(path: str | None) -> float:
     """GGUF size in GiB; 0.0 when the file is missing/unreadable."""
     if not path:
         return 0.0
@@ -182,7 +181,7 @@ def _resolved_threads() -> int:
         return max(1, logical // 2 if logical >= 16 else logical)
 
 
-def _oom_ladder(attempted: int) -> List[int]:
+def _oom_ladder(attempted: int) -> list[int]:
     """Fallback n_gpu_layers attempts after `attempted` fails: ~75%, ~50%,
     then CPU-only. Empty when the first attempt is already CPU."""
     if attempted <= 0:
@@ -219,7 +218,7 @@ def _load_sync() -> None:
         attempts = [first] + _oom_ladder(first)
 
         llm = None
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
         for i, n_gpu in enumerate(attempts):
             if i > 0:
                 logger.warning(
@@ -279,7 +278,7 @@ def _load_sync() -> None:
         raise
 
 
-def load_model(path: Optional[str] = None, n_ctx: Optional[int] = None) -> None:
+def load_model(path: str | None = None, n_ctx: int | None = None) -> None:
     """Explicit load (model switch in the UI). Raises on failure."""
     if path:
         os.environ["FORTIS_MODEL_PATH"] = path
@@ -329,7 +328,7 @@ def _complete(llm, messages, temperature, max_tokens, stream=False):
 
 
 async def chat(
-    messages: List[Dict[str, str]],
+    messages: list[dict[str, str]],
     temperature: float = 0.2,
     json_mode: bool = False,
     max_tokens: int | None = None,
@@ -353,7 +352,7 @@ async def chat(
     return await loop.run_in_executor(None, run)
 
 
-async def chat_stream(messages: List[Dict[str, str]], temperature: float = 0.2):
+async def chat_stream(messages: list[dict[str, str]], temperature: float = 0.2):
     ensure_loaded()
     llm = _STATE["model"]
     loop = asyncio.get_running_loop()

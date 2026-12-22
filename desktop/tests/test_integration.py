@@ -19,8 +19,8 @@ from fastapi.testclient import TestClient
 
 import core.report_intent as ri
 from core.main import app as core_app
-from server.app import app as server_app
 from core.reports.schema import SecurityReport
+from server.app import app as server_app
 
 FAKE_REPORT = {
     "title": "Test Engagement Security Assessment",
@@ -574,7 +574,6 @@ def test_report_with_zero_findings_renders(client, monkeypatch):
 
 def test_stub_backend_chat_stream_yields_tokens():
     """Verifies the stub backend's chat_stream yields tokens like the real backend."""
-    import asyncio
     from engine.stub_backend import chat_stream
 
     async def run():

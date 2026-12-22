@@ -9,23 +9,23 @@ Run headless with:  python -m server.app --port 8757
 
 import argparse
 import os
-import urllib.parse
 import subprocess
 import sys
 import threading
+import urllib.parse
 import webbrowser
 
 from fastapi import APIRouter, HTTPException
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core.config import settings
-from core.main import app as core_app  # FastAPI app with all core routers
 import engine
 import engine.llama_engine
-import engine.model_manager as model_manager
-from engine.hardware import detect, suggest_tier, can_use_cuda, suggest_tiers
+from core.config import settings
+from core.main import app as core_app  # FastAPI app with all core routers
+from engine import model_manager
+from engine.hardware import can_use_cuda, detect, suggest_tier, suggest_tiers
 from server.orchestration import Orchestrator
 
 PORT = int(os.getenv("FORTIS_PORT", "8757"))

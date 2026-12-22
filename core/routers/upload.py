@@ -2,11 +2,11 @@ import os
 import re
 import uuid
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
+from .. import store, vectorstore
 from ..config import settings
-from ..ingestion import extract_text, chunk_text_enriched
-from .. import vectorstore, store
+from ..ingestion import chunk_text_enriched, extract_text
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 

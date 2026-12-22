@@ -15,7 +15,6 @@ import hashlib
 import logging
 import os
 from functools import lru_cache
-from typing import List
 
 from .config import settings
 
@@ -78,7 +77,7 @@ def _get_model():
         return _load_model("cpu")
 
 
-def _hash_vector(text: str, dim: int = 384) -> List[float]:
+def _hash_vector(text: str, dim: int = 384) -> list[float]:
     """Deterministic pseudo-embedding derived from a text hash. Same input
     always yields the same vector; unrelated to semantic content. Test/dev
     only -- see module docstring."""
@@ -92,7 +91,7 @@ def _hash_vector(text: str, dim: int = 384) -> List[float]:
     return [v / norm for v in values]
 
 
-def _encode(texts: List[str], model) -> List[List[float]]:
+def _encode(texts: list[str], model) -> list[list[float]]:
     vectors = model.encode(
         texts,
         batch_size=16,
@@ -102,7 +101,7 @@ def _encode(texts: List[str], model) -> List[List[float]]:
     return vectors.tolist()
 
 
-def embed_texts(texts: List[str]) -> List[List[float]]:
+def embed_texts(texts: list[str]) -> list[list[float]]:
     if _BACKEND == "hash-stub":
         return [_hash_vector(t) for t in texts]
 
@@ -119,5 +118,5 @@ def embed_texts(texts: List[str]) -> List[List[float]]:
         return _encode(texts, _load_model("cpu"))
 
 
-def embed_query(text: str) -> List[float]:
+def embed_query(text: str) -> list[float]:
     return embed_texts([text])[0]

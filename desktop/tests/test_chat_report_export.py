@@ -12,9 +12,8 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
-import core.report_intent as ri
 
-from core import progress
+import core.report_intent as ri
 from core.config import settings
 
 FAKE_REPORT = {

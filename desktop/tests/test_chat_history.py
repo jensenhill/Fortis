@@ -5,12 +5,12 @@ Chat turns must survive app restarts and engagement switches: every /chat and
 This file pins that contract.
 """
 
-import io
 import json
 
 import pytest
-import core.report_intent as ri
 from fastapi.testclient import TestClient
+
+import core.report_intent as ri
 
 
 @pytest.fixture(autouse=True)

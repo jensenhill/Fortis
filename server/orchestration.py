@@ -10,11 +10,10 @@ loop.
 
 import os
 import re
-from typing import Dict, List, Optional
 
-from core import store, vectorstore, rag
-from core.config import settings
-from core.ingestion import extract_text, chunk_text_enriched
+import engine
+from core import rag, store, vectorstore
+from core.ingestion import chunk_text_enriched, extract_text
 from core.report_intent import (
     detect_report_request,
     format_report_reply,
@@ -24,7 +23,6 @@ from core.report_intent import (
 from core.routers.chat import run_structured_turn
 from core.routers.report import generate_report_result
 from core.structured import detect_structured_output_request
-import engine
 
 _LOCAL_USER = "local"
 
@@ -97,7 +95,7 @@ def is_offtopic_refusal(reply: str) -> bool:
 class Orchestrator:
     # ---- engagement helpers (direct store calls, no HTTP) -------------------
 
-    def active_engagement(self) -> Optional[Dict]:
+    def active_engagement(self) -> dict | None:
         eng = store.get_active_engagement(_LOCAL_USER)
         if eng:
             eng = dict(eng)
@@ -106,12 +104,12 @@ class Orchestrator:
 
     def create_engagement(
         self, client_name: str, engagement_name: str, notes: str = ""
-    ) -> Dict:
+    ) -> dict:
         eng = store.create_engagement(client_name, engagement_name, notes)
         store.set_active_engagement(_LOCAL_USER, eng["id"])
         return eng
 
-    def activate(self, engagement_id: str) -> Dict:
+    def activate(self, engagement_id: str) -> dict:
         if not store.get_engagement(engagement_id):
             raise KeyError(engagement_id)
         store.set_active_engagement(_LOCAL_USER, engagement_id)
@@ -119,7 +117,7 @@ class Orchestrator:
 
     # ---- slash commands ------------------------------------------------------
 
-    def handle_command(self, text: str) -> Optional[str]:
+    def handle_command(self, text: str) -> str | None:
         t = text.strip()
         low = t.lower()
         if low.startswith("/engagements"):
@@ -227,10 +225,10 @@ class Orchestrator:
     def chat_turn(
         self,
         user_text: str,
-        history: List[Dict[str, str]] = None,
-        attachment_paths: List[str] = None,
-        role: Optional[str] = None,
-    ) -> Dict:
+        history: list[dict[str, str]] = None,
+        attachment_paths: list[str] = None,
+        role: str | None = None,
+    ) -> dict:
         command = self.handle_command(user_text)
         if command is not None:
             return {"kind": "command", "text": command}
@@ -280,8 +278,8 @@ class Orchestrator:
         self,
         engagement_id: str,
         message: str,
-        history: List[Dict[str, str]],
-        role: Optional[str] = None,
+        history: list[dict[str, str]],
+        role: str | None = None,
     ) -> str:
         return _run_async(self._achat(engagement_id, message, history, role))
 
@@ -289,8 +287,8 @@ class Orchestrator:
         self,
         engagement_id: str,
         message: str,
-        history: List[Dict[str, str]],
-        role: Optional[str] = None,
+        history: list[dict[str, str]],
+        role: str | None = None,
     ) -> str:
         from core.condense import condense_query
         from core.config import settings as core_settings
@@ -325,7 +323,7 @@ class Orchestrator:
         focus_text: str = "",
         allow_stub: bool = False,
         enforce_stub_gate: bool = False,
-    ) -> Dict:
+    ) -> dict:
         # enforce_stub_gate is accepted for call-site compatibility; the gate
         # is always enforced inside generate_report_result now.
         return await generate_report_result(
@@ -339,7 +337,7 @@ class Orchestrator:
         focus_text: str = "",
         allow_stub: bool = False,
         enforce_stub_gate: bool = False,
-    ) -> Dict:
+    ) -> dict:
         return _run_async(
             self._agenerate_report_download(
                 engagement_id,

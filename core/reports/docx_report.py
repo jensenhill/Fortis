@@ -2,12 +2,12 @@ import tempfile
 from datetime import datetime
 
 from docx import Document
-from docx.shared import Pt, RGBColor, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Inches, Pt, RGBColor
 
-from .schema import SecurityReport, SEVERITY_ORDER
-from .charts import render_severity_chart, render_framework_chart
 from ..structured import is_valid_mermaid
+from .charts import render_framework_chart, render_severity_chart
+from .schema import SEVERITY_ORDER, SecurityReport
 
 SEVERITY_COLORS = {
     "Critical": RGBColor(0x8B, 0x00, 0x00),

@@ -18,8 +18,8 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 
-from core.main import app as core_app
 from core import vectorstore
+from core.main import app as core_app
 
 FAKE_MAP_RESULT = {
     "key_points": ["Batch discusses a configuration file"],
@@ -302,7 +302,7 @@ ADVERSARIAL_MESSAGES = [
     pytest.param("A" * 100_000, id="100k-single-line"),
     pytest.param("防火墙 " * 20_000, id="cjk-flood"),
     pytest.param("\x00" * 1000, id="null-flood"),
-    pytest.param("​﻿\\u200b word", id="zero-width-bom"),
+    pytest.param("\u200b﻿\\u200b word", id="zero-width-bom"),
     pytest.param("mixed 🔀 中文 \U0001f6e1 accenté ß 漢字", id="mixed-scripts"),
 ]
 

@@ -16,7 +16,7 @@ import webbrowser
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from server.app import create_server, PORT  # noqa: E402
+from server.app import PORT, create_server
 
 _server = None
 _server_thread = None

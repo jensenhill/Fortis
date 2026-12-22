@@ -15,7 +15,8 @@ module never loads llama-cpp-python or any weights.
 """
 
 import os
-from typing import AsyncIterator, List, Dict
+from collections.abc import AsyncIterator
+from typing import Dict, List
 
 _ACTIVE_BACKEND: str = os.getenv("FORTIS_LLM_BACKEND", "auto")  # auto | llama | stub
 
@@ -44,7 +45,7 @@ def _resolve() -> str:
 
 
 async def chat(
-    messages: List[Dict[str, str]],
+    messages: list[dict[str, str]],
     temperature: float = 0.2,
     json_mode: bool = False,
     max_tokens: int | None = None,
@@ -67,7 +68,7 @@ async def chat(
 
 
 async def chat_stream(
-    messages: List[Dict[str, str]], temperature: float = 0.2
+    messages: list[dict[str, str]], temperature: float = 0.2
 ) -> AsyncIterator[str]:
     backend = _resolve()
     if backend == "llama":

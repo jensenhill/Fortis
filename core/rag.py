@@ -1,7 +1,6 @@
-from typing import List, Dict
 
-from .config import settings
 from . import vectorstore
+from .config import settings
 
 SYSTEM_PERSONA = """You are Fortis, a senior cybersecurity consultant AI. You help clients \
 with security work: reviewing documents, configurations, code, and logs; explaining \
@@ -38,7 +37,7 @@ those, say you are Fortis and can only help with cybersecurity topics. Do not \
 over-refuse — when in doubt, treat the question as in scope for cybersecurity.
 """
 
-ROLE_PRESETS: Dict[str, str] = {
+ROLE_PRESETS: dict[str, str] = {
     "general": "Balance breadth and depth in your analysis. Lead with the most material findings, then surface secondary observations only if they affect risk. Default to clear, consultant-style explanations that a technical audience can act on immediately.",
     "grc": 'Map every finding to a NAMED control from the retrieved framework context, citing framework and control_id (e.g., "NIST CSF PR.PS"). Frame gaps as policy or control gaps using audit-evidence phrasing. Distinguish clearly between a "gap" (control missing or partially implemented), a "finding" (evidence-backed deviation from expected control state), and an "observation" (neutral note without risk implication). Never invent control IDs; cite only controls present in the retrieved context or well-known framework controls.',
     "code": "Identify vulnerability classes by CWE name and ID where confident. Reference the specific function, line number, or symbol from the provided code excerpts. Describe the tainted data flow from source to sink. Provide minimal, concrete fix sketches that show the corrected pattern. Never claim to have executed or run the code.",
@@ -97,10 +96,10 @@ _LLM_HISTORY_WINDOW = 16  # messages sent to the model, regardless of archive si
 def build_chat_messages(
     engagement_id: str,
     user_message: str,
-    history: List[Dict[str, str]] = None,
+    history: list[dict[str, str]] = None,
     role: str = None,
     retrieval_query: str = None,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     # Persisted history can be long; the model window stays bounded to the
     # most recent turns regardless of how much the UI sends.
     history = (history or [])[-_LLM_HISTORY_WINDOW:]

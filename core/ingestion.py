@@ -4,16 +4,14 @@ embedding. Designed to preserve structure where it matters for security
 review (e.g. keep config blocks / code functions together where possible).
 """
 
-import os
 import csv
-import json
+import os
 import re
-from typing import List
 
-import pymupdf
 import docx
-import pptx
 import openpyxl
+import pptx
+import pymupdf
 
 from .config import settings
 from .token_utils import count_tokens, tokens_to_chars
@@ -127,7 +125,7 @@ def chunk_text(
     text: str,
     chunk_size_tokens: int = None,
     overlap_tokens: int = None,
-) -> List[str]:
+) -> list[str]:
     """Token-aware sliding-window chunking. Splits on paragraph boundaries
     where possible so config/code blocks aren't cut mid-statement, falling
     back to a hard token split for very long paragraphs."""
@@ -135,8 +133,8 @@ def chunk_text(
     overlap_tokens = overlap_tokens or settings.chunk_overlap_tokens
 
     paragraphs = [p for p in text.split("\n\n") if p.strip()]
-    chunks: List[str] = []
-    current: List[str] = []
+    chunks: list[str] = []
+    current: list[str] = []
     current_tokens = 0
 
     def flush():
@@ -217,7 +215,7 @@ def _page_span_label(text: str, start: int, end: int, markers: list = None) -> s
     return ", ".join(label.lower() for label in labels)
 
 
-def chunk_text_enriched(text: str, filename: str) -> List[str]:
+def chunk_text_enriched(text: str, filename: str) -> list[str]:
     """chunk_text() plus a self-describing header per chunk, e.g.
     '[From nginx.conf — pages 3-4]'. PDF/slide/sheet markers survive text
     extraction but are lost by chunking today; the header keeps every chunk

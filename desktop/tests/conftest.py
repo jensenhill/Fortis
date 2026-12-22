@@ -37,11 +37,10 @@ os.environ["MAP_BATCH_TOKENS"] = "80"
 os.environ["RAG_LEVEL"] = "standard"
 os.environ["RERANK_BACKEND"] = "none"
 
-import pytest  # noqa: E402
+import pytest
 
 # Fixtures
-
-import engine.llama_engine as llama_engine
+from engine import llama_engine
 
 
 class _FakeLLM:

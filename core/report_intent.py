@@ -13,7 +13,6 @@ import os
 import re
 import uuid
 from datetime import datetime
-from typing import Dict, Optional
 
 from .config import settings
 
@@ -32,7 +31,7 @@ _PPTX_HINTS = ("pptx", "powerpoint", "slide", "deck", "presentation")
 _FILE_BASE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
-def detect_report_request(text: str, default_format: str = "docx") -> Optional[str]:
+def detect_report_request(text: str, default_format: str = "docx") -> str | None:
     """Returns 'docx' | 'pptx' | 'pdf' when the message asks for an exportable
     report, else None. Shared by all entry points; the UI mirrors this logic
     client-side only to decide when to show the progress bar."""
@@ -103,7 +102,7 @@ def enforce_stub_gate(allow_stub: bool) -> None:
         raise ValueError(stub_gate_message())
 
 
-def format_report_reply(result: Dict, is_stub: bool) -> str:
+def format_report_reply(result: dict, is_stub: bool) -> str:
     """Markdown reply shown in the chat after a report is generated."""
     eng = result.get("engagement", {})
     warning = ""

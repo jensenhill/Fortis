@@ -1,12 +1,11 @@
 import logging
-from typing import Optional
 
-from .schema import SecurityReport, severity_counts, framework_counts
+from .schema import SecurityReport, framework_counts, severity_counts
 
 logger = logging.getLogger(__name__)
 
 
-def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[str]:
+def render_severity_chart(report: SecurityReport, output_path: str) -> str | None:
     try:
         import matplotlib
 
@@ -38,7 +37,7 @@ def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[
             plt.close(fig)
 
 
-def render_framework_chart(report: SecurityReport, output_path: str) -> Optional[str]:
+def render_framework_chart(report: SecurityReport, output_path: str) -> str | None:
     try:
         import matplotlib
 
