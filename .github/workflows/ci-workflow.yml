@@ -1,0 +1,53 @@
+# For more information see: https://github.com/jensenhill/Fortis/wiki/CI-Workflow
+
+name: CI Workflow
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: 0 # improve reliability of Git comparison
+    - name: Set up Python 3.14
+      uses: actions/setup-python@v7.1.0
+      with:
+        python-version: "3.14"
+        cache: "pip"
+        cache-dependency-path: |
+          requirements.txt
+          requirements-dev.txt
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    - name: Lint changed files with Ruff
+      shell: bash
+      run: |
+        git fetch origin main
+        CHANGES=$(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.py')
+        if [ -n "$CHANGES" ]; then
+         ruff check $CHANGES --output-format=github --target-version=py314
+        else
+          echo "No Python files were changed..."
+        fi
+    - name: Check formatting of changed files with Ruff
+      run: |
+        git fetch origin main
+        CHANGES=$(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.py')
+        if [ -n "$CHANGES" ]; then
+         ruff format --check --diff --target-version=py314
+        else
+          echo "No Python files were changed..."
+        fi
+    - name: Security analysis with Bandit
+      run: bandit -r core/ desktop/ engine/ -ll
+    - name: Test with pytest
+      run: python -m pytest desktop/tests/
