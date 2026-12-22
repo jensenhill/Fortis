@@ -12,6 +12,7 @@ Concepts:
 - active_engagement: which engagement a given Open WebUI user currently has
   selected, so the pipe doesn't need to ask every turn.
 """
+
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -94,6 +95,7 @@ def _slugify(text: str, max_len: int = 40) -> str:
 
 # ---- Clients ----------------------------------------------------------
 
+
 def get_or_create_client(name: str) -> Dict:
     name = clean(name).strip()
     with _conn() as conn:
@@ -104,7 +106,9 @@ def get_or_create_client(name: str) -> Dict:
         base_slug = _slugify(name)
         client_id = base_slug
         suffix = 2
-        while conn.execute("SELECT 1 FROM clients WHERE id = ?", (client_id,)).fetchone():
+        while conn.execute(
+            "SELECT 1 FROM clients WHERE id = ?", (client_id,)
+        ).fetchone():
             client_id = f"{base_slug}-{suffix}"
             suffix += 1
 
@@ -123,6 +127,7 @@ def list_clients() -> List[Dict]:
 
 # ---- Engagements --------------------------------------------------------
 
+
 def create_engagement(client_name: str, engagement_name: str, notes: str = "") -> Dict:
     client = get_or_create_client(clean(client_name))
     engagement_name = clean(engagement_name).strip()
@@ -138,7 +143,9 @@ def create_engagement(client_name: str, engagement_name: str, notes: str = "") -
         base_id = f"{client['id']}-{_slugify(engagement_name)}"
         eng_id = base_id
         suffix = 2
-        while conn.execute("SELECT 1 FROM engagements WHERE id = ?", (eng_id,)).fetchone():
+        while conn.execute(
+            "SELECT 1 FROM engagements WHERE id = ?", (eng_id,)
+        ).fetchone():
             eng_id = f"{base_id}-{suffix}"
             suffix += 1
 
@@ -148,8 +155,12 @@ def create_engagement(client_name: str, engagement_name: str, notes: str = "") -
             (eng_id, client["id"], engagement_name, notes, _now()),
         )
         return {
-            "id": eng_id, "client_id": client["id"], "name": engagement_name,
-            "status": "active", "notes": notes, "created_at": _now(),
+            "id": eng_id,
+            "client_id": client["id"],
+            "name": engagement_name,
+            "status": "active",
+            "notes": notes,
+            "created_at": _now(),
         }
 
 
@@ -193,17 +204,26 @@ def find_engagement_by_names(client_name: str, engagement_name: str) -> Optional
 
 def set_engagement_status(engagement_id: str, status: str) -> None:
     with _conn() as conn:
-        conn.execute("UPDATE engagements SET status = ? WHERE id = ?", (clean(status), clean(engagement_id)))
+        conn.execute(
+            "UPDATE engagements SET status = ? WHERE id = ?",
+            (clean(status), clean(engagement_id)),
+        )
 
 
 def delete_engagement(engagement_id: str) -> None:
     with _conn() as conn:
-        conn.execute("DELETE FROM active_engagement WHERE engagement_id = ?", (clean(engagement_id),))
-        conn.execute("DELETE FROM chat_messages WHERE engagement_id = ?", (clean(engagement_id),))
+        conn.execute(
+            "DELETE FROM active_engagement WHERE engagement_id = ?",
+            (clean(engagement_id),),
+        )
+        conn.execute(
+            "DELETE FROM chat_messages WHERE engagement_id = ?", (clean(engagement_id),)
+        )
         conn.execute("DELETE FROM engagements WHERE id = ?", (clean(engagement_id),))
 
 
 # ---- Active engagement per user -----------------------------------------
+
 
 def set_active_engagement(user_id: str, engagement_id: str) -> None:
     with _conn() as conn:
@@ -217,7 +237,8 @@ def set_active_engagement(user_id: str, engagement_id: str) -> None:
 def get_active_engagement(user_id: str) -> Optional[Dict]:
     with _conn() as conn:
         row = conn.execute(
-            "SELECT engagement_id FROM active_engagement WHERE user_id = ?", (clean(user_id),)
+            "SELECT engagement_id FROM active_engagement WHERE user_id = ?",
+            (clean(user_id),),
         ).fetchone()
         if not row:
             return None
@@ -226,10 +247,13 @@ def get_active_engagement(user_id: str) -> Optional[Dict]:
 
 def clear_active_engagement(user_id: str) -> None:
     with _conn() as conn:
-        conn.execute("DELETE FROM active_engagement WHERE user_id = ?", (clean(user_id),))
+        conn.execute(
+            "DELETE FROM active_engagement WHERE user_id = ?", (clean(user_id),)
+        )
 
 
 # ---- Chat history per engagement -----------------------------------------
+
 
 def append_chat_message(engagement_id: str, role: str, content: str) -> int:
     """Stores one chat turn. Validates engagement existence (raises KeyError)

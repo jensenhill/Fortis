@@ -44,7 +44,9 @@ def render_docx(report: SecurityReport, output_path: str) -> str:
     p.add_run("Overall Risk Rating: ").bold = True
     run = p.add_run(report.overall_risk_rating)
     run.bold = True
-    run.font.color.rgb = SEVERITY_COLORS.get(report.overall_risk_rating, RGBColor(0, 0, 0))
+    run.font.color.rgb = SEVERITY_COLORS.get(
+        report.overall_risk_rating, RGBColor(0, 0, 0)
+    )
 
     doc.add_heading("4. Findings Overview", level=1)
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -59,7 +61,9 @@ def render_docx(report: SecurityReport, output_path: str) -> str:
 
     sorted_findings = sorted(
         report.findings,
-        key=lambda f: SEVERITY_ORDER.index(f.severity) if f.severity in SEVERITY_ORDER else 99,
+        key=lambda f: (
+            SEVERITY_ORDER.index(f.severity) if f.severity in SEVERITY_ORDER else 99
+        ),
     )
     table = doc.add_table(rows=1, cols=5)
     table.style = "Table Grid"
@@ -81,12 +85,16 @@ def render_docx(report: SecurityReport, output_path: str) -> str:
         for i, finding in enumerate(sorted_findings, start=1):
             row = table.add_row()
             row.cells[0].text = str(i)
-            row.cells[1].text = finding.title[:60] if len(finding.title) > 60 else finding.title
+            row.cells[1].text = (
+                finding.title[:60] if len(finding.title) > 60 else finding.title
+            )
             sev_cell = row.cells[2]
             sev_cell.text = finding.severity
             for paragraph in sev_cell.paragraphs:
                 for run in paragraph.runs:
-                    run.font.color.rgb = SEVERITY_COLORS.get(finding.severity, RGBColor(0, 0, 0))
+                    run.font.color.rgb = SEVERITY_COLORS.get(
+                        finding.severity, RGBColor(0, 0, 0)
+                    )
             if finding.framework and finding.control_id:
                 row.cells[3].text = f"{finding.framework} — {finding.control_id}"
             else:
@@ -103,7 +111,9 @@ def render_docx(report: SecurityReport, output_path: str) -> str:
         sev_p.add_run("Severity: ").bold = True
         sev_run = sev_p.add_run(finding.severity)
         sev_run.bold = True
-        sev_run.font.color.rgb = SEVERITY_COLORS.get(finding.severity, RGBColor(0, 0, 0))
+        sev_run.font.color.rgb = SEVERITY_COLORS.get(
+            finding.severity, RGBColor(0, 0, 0)
+        )
 
         if finding.source_file:
             src_p = doc.add_paragraph()

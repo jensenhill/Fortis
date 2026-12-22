@@ -3,12 +3,25 @@ import sys
 
 _ALLOWED_ENV_KEYS = frozenset(
     {
-        "EMBEDDING_BACKEND", "EMBEDDING_MODEL", "MAX_CONTEXT_TOKENS",
-        "CHUNK_SIZE_TOKENS", "CHUNK_OVERLAP_TOKENS", "TOP_K_USER_DOC",
-        "TOP_K_FRAMEWORK", "HIERARCHICAL_THRESHOLD_TOKENS", "MAP_BATCH_TOKENS",
-        "RAG_LEVEL", "RERANK_MODEL", "RERANK_BACKEND", "RERANK_CANDIDATE_MULTIPLIER",
-        "RERANK_MIN_RAM_GB", "BM25_RRF_K", "UPLOAD_DIR", "REPORT_DIR",
-        "CHROMA_PERSIST_DIR", "DB_PATH",
+        "EMBEDDING_BACKEND",
+        "EMBEDDING_MODEL",
+        "MAX_CONTEXT_TOKENS",
+        "CHUNK_SIZE_TOKENS",
+        "CHUNK_OVERLAP_TOKENS",
+        "TOP_K_USER_DOC",
+        "TOP_K_FRAMEWORK",
+        "HIERARCHICAL_THRESHOLD_TOKENS",
+        "MAP_BATCH_TOKENS",
+        "RAG_LEVEL",
+        "RERANK_MODEL",
+        "RERANK_BACKEND",
+        "RERANK_CANDIDATE_MULTIPLIER",
+        "RERANK_MIN_RAM_GB",
+        "BM25_RRF_K",
+        "UPLOAD_DIR",
+        "REPORT_DIR",
+        "CHROMA_PERSIST_DIR",
+        "DB_PATH",
     }
 )
 
@@ -21,7 +34,9 @@ def _load_env_file() -> None:
     """Minimal .env loader so documented env overrides actually take effect;
     real environment variables always win. Only simple KEY=VALUE lines are
     parsed; existing values are never replaced."""
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"
+    )
     try:
         with open(path, "r", encoding="utf-8") as fh:
             for line in fh:
@@ -90,7 +105,9 @@ class Settings:
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
 
     # ---- Storage ----
-    chroma_persist_dir: str = os.getenv("CHROMA_PERSIST_DIR", os.path.join(DATA_DIR, "chroma"))
+    chroma_persist_dir: str = os.getenv(
+        "CHROMA_PERSIST_DIR", os.path.join(DATA_DIR, "chroma")
+    )
     upload_dir: str = os.getenv("UPLOAD_DIR", os.path.join(DATA_DIR, "uploads"))
     report_dir: str = os.getenv("REPORT_DIR", os.path.join(DATA_DIR, "reports"))
     db_path: str = os.getenv("DB_PATH", os.path.join(DATA_DIR, "engagements.sqlite3"))
@@ -107,7 +124,9 @@ class Settings:
     # document is analyzed in token-bounded batches (map), then the
     # candidate findings are merged, deduped, and framework-mapped in a
     # final pass (reduce). Below this, a flat pass is faster and simpler.
-    hierarchical_threshold_tokens: int = _env_int("HIERARCHICAL_THRESHOLD_TOKENS", "5000")
+    hierarchical_threshold_tokens: int = _env_int(
+        "HIERARCHICAL_THRESHOLD_TOKENS", "5000"
+    )
     map_batch_tokens: int = _env_int("MAP_BATCH_TOKENS", "2800")
 
     # ---- RAG upgrade ----
@@ -117,7 +136,9 @@ class Settings:
     # cross-encoder reranking (auto-disabled below rerank_min_ram_gb).
     rag_level: str = os.getenv("RAG_LEVEL", "standard")
     rerank_model: str = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-base")
-    rerank_backend: str = os.getenv("RERANK_BACKEND", "sentence-transformers")  # "none" disables
+    rerank_backend: str = os.getenv(
+        "RERANK_BACKEND", "sentence-transformers"
+    )  # "none" disables
     rerank_candidate_multiplier: int = _env_int("RERANK_CANDIDATE_MULTIPLIER", "4")
     rerank_min_ram_gb: float = _env_float("RERANK_MIN_RAM_GB", "8")
     bm25_rrf_k: int = _env_int("BM25_RRF_K", "60")
@@ -131,6 +152,11 @@ def _normalize_rag_level(value: str) -> str:
 settings = Settings()
 settings.rag_level = _normalize_rag_level(settings.rag_level)
 
-for d in (settings.chroma_persist_dir, settings.upload_dir, settings.report_dir, settings.models_dir):
+for d in (
+    settings.chroma_persist_dir,
+    settings.upload_dir,
+    settings.report_dir,
+    settings.models_dir,
+):
     os.makedirs(d, exist_ok=True)
 os.makedirs(os.path.dirname(settings.db_path), exist_ok=True)

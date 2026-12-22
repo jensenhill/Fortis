@@ -5,6 +5,7 @@ run(), so every llama-backend chat() call raised UnboundLocalError on the
 first read. These tests pin the default resolution and passthrough without
 loading a real model and without any async pytest plugin (plain asyncio.run).
 """
+
 import asyncio
 
 import pytest
@@ -39,11 +40,15 @@ def test_json_mode_content_is_extracted(fake_model):
     payload = "Sure! ```json\n" + '{"ok": true}' + "\n```"
 
     class _JsonLLM:
-        def create_chat_completion(self, messages, max_tokens, temperature, stop, stream=False):
+        def create_chat_completion(
+            self, messages, max_tokens, temperature, stop, stream=False
+        ):
             return {"choices": [{"message": {"content": payload}}]}
 
     llama_engine._STATE["model"] = _JsonLLM()
-    out = asyncio.run(llama_engine.chat([{"role": "user", "content": "hi"}], json_mode=True))
+    out = asyncio.run(
+        llama_engine.chat([{"role": "user", "content": "hi"}], json_mode=True)
+    )
     assert out == '{"ok": true}'
 
 
@@ -51,7 +56,9 @@ def test_reasoning_fences_are_stripped(fake_model):
     payload = THINK_OPEN + " pondering hard " + THINK_CLOSE + "\nThe answer is 42."
 
     class _ReasoningLLM:
-        def create_chat_completion(self, messages, max_tokens, temperature, stop, stream=False):
+        def create_chat_completion(
+            self, messages, max_tokens, temperature, stop, stream=False
+        ):
             return {"choices": [{"message": {"content": payload}}]}
 
     llama_engine._STATE["model"] = _ReasoningLLM()

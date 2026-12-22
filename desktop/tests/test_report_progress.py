@@ -1,4 +1,5 @@
 """Tests for report-generation progress tracking and the stub-mode report gate."""
+
 import io
 import json
 
@@ -47,7 +48,9 @@ def _make_engagement(client: TestClient, client_name: str, name: str) -> dict:
     return resp.json()
 
 
-def _upload(client: TestClient, engagement_id: str, text: str, filename: str = "doc.txt") -> None:
+def _upload(
+    client: TestClient, engagement_id: str, text: str, filename: str = "doc.txt"
+) -> None:
     resp = client.post(
         "/upload",
         files={"file": (filename, io.BytesIO(text.encode()), "text/plain")},
@@ -70,7 +73,9 @@ def stub_llm(monkeypatch, call_log):
         system_content = messages[0]["content"] if messages else ""
         call_log.append(system_content[:40])
         if "ONE batch of excerpts" in system_content:
-            return json.dumps({"key_points": ["Batch discusses a configuration file"], "findings": []})
+            return json.dumps(
+                {"key_points": ["Batch discusses a configuration file"], "findings": []}
+            )
         if "already reviewed a client's real document set" in system_content:
             return json.dumps(FAKE_REPORT)
         if json_mode:
@@ -107,7 +112,13 @@ def test_progress_snapshot_idle_shape():
 
 def test_progress_lifecycle_and_stage_transitions():
     progress.start(total=3, detail="3 batches")
-    assert progress.snapshot() == {"active": True, "stage": "map", "done": 0, "total": 3, "detail": "3 batches"}
+    assert progress.snapshot() == {
+        "active": True,
+        "stage": "map",
+        "done": 0,
+        "total": 3,
+        "detail": "3 batches",
+    }
     progress.advance()
     progress.advance(detail="fizzbin")
     assert progress.snapshot()["done"] == 2
@@ -142,7 +153,9 @@ def test_stub_report_blocked_without_allow_stub(monkeypatch, client):
     monkeypatch.setattr(report_router, "_is_stub_backend", lambda: True)
     eng = _make_engagement(client, "Gate Co", "Stub Gate")
     _upload(client, eng["id"], "password=hunter2\n")
-    resp = client.post("/report/generate", json={"engagement_id": eng["id"], "format": "docx"})
+    resp = client.post(
+        "/report/generate", json={"engagement_id": eng["id"], "format": "docx"}
+    )
     assert resp.status_code == 409
     body = resp.json()
     assert "placeholder" in body["detail"].lower()
@@ -168,7 +181,9 @@ def test_gate_skipped_when_backend_not_stub(monkeypatch, client, call_log):
     import core.routers.report as report_router
 
     monkeypatch.setattr(report_router, "_is_stub_backend", lambda: False)
-    resp = client.post("/report/generate", json={"engagement_id": eng["id"], "format": "docx"})
+    resp = client.post(
+        "/report/generate", json={"engagement_id": eng["id"], "format": "docx"}
+    )
     assert resp.status_code == 200
     assert len(call_log) == 1
 
@@ -219,7 +234,9 @@ def test_map_reduce_plan_uses_effective_batch_size(monkeypatch):
         return [["chunk"]]
 
     monkeypatch.setattr(analysis, "_batch_chunks", fake_batch_chunks)
-    monkeypatch.setattr(analysis.vectorstore, "get_document_chunks", lambda eid, fn: ["a", "b"])
+    monkeypatch.setattr(
+        analysis.vectorstore, "get_document_chunks", lambda eid, fn: ["a", "b"]
+    )
     analysis._plan_map_batches("eng", ["f.txt"], analysis._effective_batch_tokens())
     assert calls == [settings.map_batch_tokens]
 

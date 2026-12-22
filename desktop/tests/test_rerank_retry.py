@@ -7,6 +7,7 @@ up to _RERANK_MAX_FAILURES retries before reranking gives up for the
 process. No GPU, no model download, no network — the cross-encoder is
 monkeypatched with a stub (see conftest.py for the offline environment).
 """
+
 import pytest
 
 from core import rerank
@@ -69,7 +70,9 @@ def test_cumulative_counter_survives_successes(monkeypatch):
     assert rerank.rerank("q", hits, 2) == hits[:2]
     assert stub.calls == 2
     assert rerank.rerank("q", hits, 2) == hits[:2]
-    assert stub.calls == 3, "counter is cumulative: one success, then 2nd failure still retries"
+    assert stub.calls == 3, (
+        "counter is cumulative: one success, then 2nd failure still retries"
+    )
     assert rerank.rerank("q", hits, 2) == hits[:2]
     assert stub.calls == 3, "short-circuit once _RERANK_MAX_FAILURES is reached"
 

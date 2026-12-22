@@ -87,14 +87,19 @@ def render_pptx(report: SecurityReport, output_path: str) -> str:
     _add_bullet_slide(
         prs,
         "Executive Summary",
-        [report.executive_summary, f"Overall Risk Rating: {report.overall_risk_rating}"],
+        [
+            report.executive_summary,
+            f"Overall Risk Rating: {report.overall_risk_rating}",
+        ],
     )
 
     _add_bullet_slide(prs, "Scope & Context", [report.client_context, report.scope])
 
     sorted_findings = sorted(
         report.findings,
-        key=lambda f: SEVERITY_ORDER.index(f.severity) if f.severity in SEVERITY_ORDER else 99,
+        key=lambda f: (
+            SEVERITY_ORDER.index(f.severity) if f.severity in SEVERITY_ORDER else 99
+        ),
     )
 
     severity_counts = {}
@@ -104,7 +109,9 @@ def render_pptx(report: SecurityReport, output_path: str) -> str:
     slide = prs.slides.add_slide(prs.slide_layouts[5])
     slide.shapes.title.text = "Findings Overview"
 
-    severity_table_shape = slide.shapes.add_table(6, 2, Inches(0.5), Inches(1.5), Inches(9), Inches(2))
+    severity_table_shape = slide.shapes.add_table(
+        6, 2, Inches(0.5), Inches(1.5), Inches(9), Inches(2)
+    )
     severity_table = severity_table_shape.table
     severity_table.columns[0].width = Inches(3)
     severity_table.columns[1].width = Inches(2)
@@ -133,16 +140,27 @@ def render_pptx(report: SecurityReport, output_path: str) -> str:
         severity_path = os.path.join(tmpdir, "severity.png")
         sev_result = render_severity_chart(report, severity_path)
         if sev_result:
-            slide.shapes.add_picture(sev_result, Inches(5), Inches(3.5), width=Inches(4))
+            slide.shapes.add_picture(
+                sev_result, Inches(5), Inches(3.5), width=Inches(4)
+            )
             chart_path = sev_result
 
         if not sorted_findings:
-            _add_bullet_slide(prs, "Findings", ["No findings identified in the reviewed material."])
+            _add_bullet_slide(
+                prs, "Findings", ["No findings identified in the reviewed material."]
+            )
         elif len(sorted_findings) <= 10:
             slide = prs.slides.add_slide(prs.slide_layouts[5])
             slide.shapes.title.text = "Findings Summary"
 
-            findings_table_shape = slide.shapes.add_table(len(sorted_findings) + 1, 4, Inches(0.5), Inches(1.5), Inches(9), Inches(5))
+            findings_table_shape = slide.shapes.add_table(
+                len(sorted_findings) + 1,
+                4,
+                Inches(0.5),
+                Inches(1.5),
+                Inches(9),
+                Inches(5),
+            )
             findings_table = findings_table_shape.table
             findings_table.columns[0].width = Inches(0.5)
             findings_table.columns[1].width = Inches(4)
@@ -162,20 +180,28 @@ def render_pptx(report: SecurityReport, output_path: str) -> str:
             for i, finding in enumerate(sorted_findings, start=1):
                 row = findings_table.rows[i]
                 row.cells[0].text = str(i)
-                row.cells[1].text = finding.title[:50] if len(finding.title) > 50 else finding.title
+                row.cells[1].text = (
+                    finding.title[:50] if len(finding.title) > 50 else finding.title
+                )
                 row.cells[2].text = finding.severity
                 color = SEVERITY_COLORS.get(finding.severity, RGBColor(0, 0, 0))
                 for paragraph in row.cells[2].text_frame.paragraphs:
                     for run in paragraph.runs:
                         run.font.color.rgb = color
-                fw_text = f"{finding.framework} — {finding.control_id}" if finding.framework and finding.control_id else "—"
+                fw_text = (
+                    f"{finding.framework} — {finding.control_id}"
+                    if finding.framework and finding.control_id
+                    else "—"
+                )
                 row.cells[3].text = fw_text
         else:
             top_10 = sorted_findings[:10]
             slide = prs.slides.add_slide(prs.slide_layouts[5])
             slide.shapes.title.text = "Findings Summary (Top 10)"
 
-            findings_table_shape = slide.shapes.add_table(11, 4, Inches(0.5), Inches(1.5), Inches(9), Inches(5))
+            findings_table_shape = slide.shapes.add_table(
+                11, 4, Inches(0.5), Inches(1.5), Inches(9), Inches(5)
+            )
             findings_table = findings_table_shape.table
             findings_table.columns[0].width = Inches(0.5)
             findings_table.columns[1].width = Inches(4)
@@ -195,13 +221,19 @@ def render_pptx(report: SecurityReport, output_path: str) -> str:
             for i, finding in enumerate(top_10, start=1):
                 row = findings_table.rows[i]
                 row.cells[0].text = str(i)
-                row.cells[1].text = finding.title[:50] if len(finding.title) > 50 else finding.title
+                row.cells[1].text = (
+                    finding.title[:50] if len(finding.title) > 50 else finding.title
+                )
                 row.cells[2].text = finding.severity
                 color = SEVERITY_COLORS.get(finding.severity, RGBColor(0, 0, 0))
                 for paragraph in row.cells[2].text_frame.paragraphs:
                     for run in paragraph.runs:
                         run.font.color.rgb = color
-                fw_text = f"{finding.framework} — {finding.control_id}" if finding.framework and finding.control_id else "—"
+                fw_text = (
+                    f"{finding.framework} — {finding.control_id}"
+                    if finding.framework and finding.control_id
+                    else "—"
+                )
                 row.cells[3].text = fw_text
 
         _add_bullet_slide(prs, "Recommendations", report.recommendations_summary)

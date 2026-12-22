@@ -13,6 +13,7 @@ Selection: FORTIS_LLM_BACKEND env var (llama|stub|auto). In auto mode, llama
 is used when a model file is available, otherwise stub. Importing this
 module never loads llama-cpp-python or any weights.
 """
+
 import os
 from typing import AsyncIterator, List, Dict
 
@@ -34,6 +35,7 @@ def _resolve() -> str:
         return _ACTIVE_BACKEND
     try:
         from engine.llama_engine import current_model_path
+
         if current_model_path():
             return "llama"
     except Exception:
@@ -50,9 +52,18 @@ async def chat(
     backend = _resolve()
     if backend == "llama":
         from engine.llama_engine import chat as llama_chat
-        return await llama_chat(messages, temperature=temperature, json_mode=json_mode, max_tokens=max_tokens)
+
+        return await llama_chat(
+            messages,
+            temperature=temperature,
+            json_mode=json_mode,
+            max_tokens=max_tokens,
+        )
     from engine.stub_backend import chat as stub_chat
-    return await stub_chat(messages, temperature=temperature, json_mode=json_mode, max_tokens=max_tokens)
+
+    return await stub_chat(
+        messages, temperature=temperature, json_mode=json_mode, max_tokens=max_tokens
+    )
 
 
 async def chat_stream(
@@ -61,10 +72,12 @@ async def chat_stream(
     backend = _resolve()
     if backend == "llama":
         from engine.llama_engine import chat_stream as llama_stream
+
         async for token in llama_stream(messages, temperature):
             yield token
         return
     from engine.stub_backend import chat_stream as stub_stream
+
     async for token in stub_stream(messages, temperature):
         yield token
 
@@ -75,4 +88,5 @@ async def check_model_available():
     if backend == "stub":
         return "Using built-in stub responses (no model loaded). Reports will be placeholder data."
     from engine.llama_engine import model_status
+
     return model_status()

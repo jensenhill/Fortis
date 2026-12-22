@@ -10,6 +10,7 @@ Uses create_chat_completion (not raw prompt strings) so the model's chat
 template is applied by llama.cpp; Qwen3.5 emits clean content without
 reasoning tags at these temperatures.
 """
+
 import asyncio
 import json
 import logging
@@ -24,7 +25,10 @@ logger = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
 _STATE: dict = {
-    "model": None, "path": None, "error": None, "loading": False,
+    "model": None,
+    "path": None,
+    "error": None,
+    "loading": False,
     "offload_level": None,
 }
 
@@ -40,6 +44,7 @@ def current_model_path() -> Optional[str]:
         return env
     try:
         from engine.model_manager import current_selection
+
         sel = current_selection()
         if sel:
             return sel
@@ -84,6 +89,7 @@ def _backend_wheel() -> str:
         return "none"
     try:
         from engine.hardware import cuda_marker_exists
+
         return "cuda" if cuda_marker_exists() else "cpu"
     except Exception:
         return "cpu"
@@ -96,6 +102,7 @@ def hardware_status(hw: Optional["Hardware"] = None) -> Dict[str, object]:
     if hw is None:
         try:
             from engine.hardware import detect
+
             hw = detect()
         except Exception:
             hw = None
@@ -134,6 +141,7 @@ def _auto_gpu_layers(path: Optional[str] = None) -> int:
         if settings.n_gpu_layers >= 0:
             return settings.n_gpu_layers
         from engine.hardware import can_use_cuda, free_vram_gb
+
         if not can_use_cuda():
             return 0
         if path is None:
@@ -155,7 +163,7 @@ def _model_size_gb(path: Optional[str]) -> float:
     if not path:
         return 0.0
     try:
-        return os.path.getsize(path) / (1024 ** 3)
+        return os.path.getsize(path) / (1024**3)
     except OSError:
         return 0.0
 
@@ -167,6 +175,7 @@ def _resolved_threads() -> int:
         return settings.n_threads
     try:
         from engine.hardware import physical_core_estimate
+
         return physical_core_estimate()
     except Exception:
         logical = os.cpu_count() or 2
@@ -215,11 +224,17 @@ def _load_sync() -> None:
             if i > 0:
                 logger.warning(
                     "GPU offload failed at n_gpu_layers=%d (%s); retrying with n_gpu_layers=%d",
-                    attempts[i - 1], last_error, n_gpu,
+                    attempts[i - 1],
+                    last_error,
+                    n_gpu,
                 )
             logger.info(
                 "Loading GGUF: %s (n_gpu_layers=%s, n_ctx=%d, n_threads=%d, n_batch=%d)",
-                os.path.basename(path), n_gpu, settings.n_ctx, n_threads, settings.n_batch,
+                os.path.basename(path),
+                n_gpu,
+                settings.n_ctx,
+                n_threads,
+                settings.n_batch,
             )
             t0 = time.time()
             try:
@@ -245,7 +260,8 @@ def _load_sync() -> None:
         try:
             llm.create_chat_completion(
                 messages=[{"role": "user", "content": "OK"}],
-                max_tokens=1, temperature=0.0,
+                max_tokens=1,
+                temperature=0.0,
             )
         except Exception:
             pass
@@ -298,7 +314,7 @@ def _extract_json_text(raw: str) -> str:
         text = "\n".join(lines).strip()
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end > start:
-        return text[start:end + 1]
+        return text[start : end + 1]
     return text
 
 
@@ -337,9 +353,7 @@ async def chat(
     return await loop.run_in_executor(None, run)
 
 
-async def chat_stream(
-    messages: List[Dict[str, str]], temperature: float = 0.2
-):
+async def chat_stream(messages: List[Dict[str, str]], temperature: float = 0.2):
     ensure_loaded()
     llm = _STATE["model"]
     loop = asyncio.get_running_loop()

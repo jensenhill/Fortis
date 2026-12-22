@@ -15,8 +15,14 @@ from ..reports.pdf_report import render_pdf
 router = APIRouter(prefix="/report", tags=["report"])
 
 _RENDERERS = {
-    "docx": (render_docx, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
-    "pptx": (render_pptx, "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+    "docx": (
+        render_docx,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ),
+    "pptx": (
+        render_pptx,
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ),
     "pdf": (render_pdf, "application/pdf"),
 }
 for _fmt, (_renderer, _media) in _RENDERERS.items():
@@ -74,7 +80,11 @@ async def generate_report_result(
     except ValueError as e:
         message = str(e)
         is_gate = "allow_stub" in message
-        return {"error": message, "status": 409 if is_gate else 400, "stub_gate": is_gate}
+        return {
+            "error": message,
+            "status": 409 if is_gate else 400,
+            "stub_gate": is_gate,
+        }
     return {
         "download_url": f"/report/download/{filename}",
         "filename": filename,
@@ -111,7 +121,9 @@ async def download_report(filename: str):
         raise HTTPException(400, "Invalid filename")
     path = os.path.join(settings.report_dir, filename)
     if not os.path.isfile(path):
-        raise HTTPException(404, "Report not found. Generate it first via /report/generate.")
+        raise HTTPException(
+            404, "Report not found. Generate it first via /report/generate."
+        )
 
     ext = filename.rsplit(".", 1)[-1]
     media_type = _media_type_for(ext)

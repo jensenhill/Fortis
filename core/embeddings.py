@@ -10,6 +10,7 @@ Backend is pluggable via EMBEDDING_BACKEND:
   exercised in CI/tests/dev environments without GPU or network access to
   Hugging Face. See backend/tests/.
 """
+
 import hashlib
 import logging
 import os
@@ -57,6 +58,7 @@ def _demote_to_cpu() -> None:
 @lru_cache(maxsize=1)
 def _load_model(device: str):
     from sentence_transformers import SentenceTransformer
+
     return SentenceTransformer(settings.embedding_model, device=device)
 
 

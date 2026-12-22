@@ -6,6 +6,7 @@ retrieval_query plumbing, reranker fallback, chunk enrichment, and the
 hostile-regex performance regression. No GPU, no model, no network — see
 conftest.py for the environment (hash-stub embeddings, RERANK_BACKEND=none).
 """
+
 import asyncio
 import time
 
@@ -17,13 +18,24 @@ from core.condense import condense_query, heuristic_condense
 
 # ---- BM25 tokenization -------------------------------------------------------
 
+
 def test_tokenize_lowercases_and_splits_on_non_alphanumerics():
     assert bm25.tokenize("A.5.15 CWE-79 tls_min_version=1.2") == [
-        "a", "5", "15", "cwe", "79", "tls", "min", "version", "1", "2",
+        "a",
+        "5",
+        "15",
+        "cwe",
+        "79",
+        "tls",
+        "min",
+        "version",
+        "1",
+        "2",
     ]
 
 
 # ---- mark-dirty invalidation -------------------------------------------------
+
 
 def test_mark_dirty_clears_hits_after_clear_engagement():
     eng = "inv-acme-q3"
@@ -40,12 +52,15 @@ def test_mark_dirty_clears_hits_after_clear_engagement():
 
 # ---- cross-engagement isolation ---------------------------------------------
 
+
 def test_hybrid_query_isolated_per_engagement():
     vectorstore.add_user_document_chunks(
         "iso-a", "secret.txt", ["This document contains zzsecretmarkerzz in its text."]
     )
     vectorstore.add_user_document_chunks(
-        "iso-b", "other.txt", ["Unrelated hardening guidance about firewalls and patching."]
+        "iso-b",
+        "other.txt",
+        ["Unrelated hardening guidance about firewalls and patching."],
     )
 
     hits = vectorstore.query_user_documents_hybrid("iso-b", "zzsecretmarkerzz", 5)
@@ -55,18 +70,23 @@ def test_hybrid_query_isolated_per_engagement():
 
 # ---- RRF fusion over the public API ------------------------------------------
 
+
 def test_hybrid_rescues_exact_identifier_doc():
     eng = "rrf-acme-q3"
     vectorstore.add_user_document_chunks(
         eng,
         "identifiers.txt",
-        ["The logging configuration must include CWE-778 references for audit controls."],
+        [
+            "The logging configuration must include CWE-778 references for audit controls."
+        ],
     )
     vectorstore.add_user_document_chunks(
         eng,
         "phrases.txt",
-        ["Transport security should use strong encryption protocols and careful "
-         "certificate validation practices."],
+        [
+            "Transport security should use strong encryption protocols and careful "
+            "certificate validation practices."
+        ],
     )
 
     top1 = vectorstore.query_user_documents_hybrid(eng, "CWE-778", 1)
@@ -78,6 +98,7 @@ def test_hybrid_rescues_exact_identifier_doc():
 
 
 # ---- level gating ------------------------------------------------------------
+
 
 def _canned_user_hit(text="canned user text"):
     return {"text": text, "metadata": {"filename": "canned.txt", "chunk_index": 0}}
@@ -121,9 +142,7 @@ def test_standard_level_calls_hybrid_and_rerank(monkeypatch):
 
     monkeypatch.setattr(vectorstore, "query_user_documents_hybrid", fake_user_hybrid)
     monkeypatch.setattr(vectorstore, "query_frameworks_hybrid", fake_framework_hybrid)
-    monkeypatch.setattr(
-        "core.rerank.rerank", lambda q, hits, top_k: hits[:top_k]
-    )
+    monkeypatch.setattr("core.rerank.rerank", lambda q, hits, top_k: hits[:top_k])
 
     monkeypatch.setattr(config.settings, "rag_level", "standard")
     block = rag.build_context_block("level-eng", "hybrid query text")
@@ -136,13 +155,16 @@ def test_standard_level_calls_hybrid_and_rerank(monkeypatch):
 
 # ---- condensation ------------------------------------------------------------
 
+
 def test_heuristic_condense_without_history_returns_message():
     assert heuristic_condense(None, "m") == "m"
 
 
 def test_heuristic_condense_prepends_last_user_turn():
     history = [{"role": "user", "content": "what is XSS?"}]
-    assert heuristic_condense(history, "how to prevent") == "what is XSS? how to prevent"
+    assert (
+        heuristic_condense(history, "how to prevent") == "what is XSS? how to prevent"
+    )
 
 
 def test_heuristic_condense_with_assistant_only_history_returns_message():
@@ -167,13 +189,18 @@ def test_condense_query_standard_matches_heuristic_without_llm(monkeypatch):
 
 # ---- retrieval_query passthrough ----------------------------------------------
 
+
 def test_build_chat_messages_retrieval_query_drives_retrieval(monkeypatch):
     vectorstore.add_user_document_chunks(
-        "rq-eng", "notes.txt", ["To debug standalone q flows, use zzretrqmarker for tracing."]
+        "rq-eng",
+        "notes.txt",
+        ["To debug standalone q flows, use zzretrqmarker for tracing."],
     )
     monkeypatch.setattr(config.settings, "rag_level", "basic")
 
-    messages = rag.build_chat_messages("rq-eng", "msg", [], retrieval_query="standalone q")
+    messages = rag.build_chat_messages(
+        "rq-eng", "msg", [], retrieval_query="standalone q"
+    )
     user_content = messages[-1]["content"]
     assert "standalone q" in user_content
     assert "zzretrqmarker" in user_content
@@ -190,6 +217,7 @@ def test_build_chat_messages_defaults_retrieval_query_to_message(monkeypatch):
 
 # ---- reranker fallback ---------------------------------------------------------
 
+
 def test_rerank_falls_back_to_input_order_when_unavailable(monkeypatch):
     from core import rerank
 
@@ -200,6 +228,7 @@ def test_rerank_falls_back_to_input_order_when_unavailable(monkeypatch):
 
 
 # ---- chunk enrichment -----------------------------------------------------------
+
 
 def test_chunk_text_enriched_plain_header():
     chunks = ingestion.chunk_text_enriched("plain only", "f.txt")
@@ -235,6 +264,7 @@ def test_chunk_text_enriched_caps_filename_at_120_chars():
 
 
 # ---- hostile regex performance regression --------------------------------------
+
 
 def test_chunk_text_enriched_handles_hostile_sheet_input_fast():
     evil = "--- Sheet: " + " ---" * 20000 + " " + "x" * 100000

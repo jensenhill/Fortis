@@ -12,6 +12,7 @@ from .routers import upload, chat, report, engagements
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing client/engagement database")
@@ -23,7 +24,10 @@ async def lifespan(app: FastAPI):
         logger.warning(warning)
     yield
 
-app = FastAPI(title="Fortis — AI Cybersecurity Advisor", version="1.0.0", lifespan=lifespan)
+
+app = FastAPI(
+    title="Fortis — AI Cybersecurity Advisor", version="1.0.0", lifespan=lifespan
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,6 +40,7 @@ app.include_router(engagements.router)
 app.include_router(upload.router)
 app.include_router(chat.router)
 app.include_router(report.router)
+
 
 @app.get("/health")
 async def health():

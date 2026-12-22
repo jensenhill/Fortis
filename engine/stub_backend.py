@@ -5,6 +5,7 @@ Mirrors the contract the old test suite exercised by monkeypatching
 app.llm.chat: canned conversational replies plus valid SecurityReport JSON
 when a JSON-mode analysis call is detected. Never touches the network.
 """
+
 import asyncio
 import json
 from typing import List, Dict
@@ -28,7 +29,7 @@ _FAKE_REPORT = {
     ],
     "overall_risk_rating": "Medium",
     "recommendations_summary": ["Load a real model tier from the model picker"],
-    "diagram": "flowchart LR\n    Internet[\"Internet\"] --> FW[\"Perimeter Firewall\"]\n    FW --> Web[\"Web Server\"]\n    Web --> DB[(\"Customer Database\")]",
+    "diagram": 'flowchart LR\n    Internet["Internet"] --> FW["Perimeter Firewall"]\n    FW --> Web["Web Server"]\n    Web --> DB[("Customer Database")]',
 }
 
 
@@ -53,10 +54,10 @@ _STUB_DIAGRAM_REPLY = (
     "Here is the stub network architecture:\n\n"
     "```mermaid\n"
     "flowchart LR\n"
-    "    Internet[\"Internet\"] --> FW[\"Perimeter Firewall\"]\n"
-    "    FW --> Web[\"Web Server\"]\n"
-    "    FW --> Admin[\"Admin Workstation\"]\n"
-    "    Web --> DB[(\"Customer Database\")]\n"
+    '    Internet["Internet"] --> FW["Perimeter Firewall"]\n'
+    '    FW --> Web["Web Server"]\n'
+    '    FW --> Admin["Admin Workstation"]\n'
+    '    Web --> DB[("Customer Database")]\n'
     "```\n"
     "The perimeter firewall separates the internet-facing web server from the internal database."
 )
@@ -72,7 +73,10 @@ _STUB_TABLE_REPLY = (
 
 def _looks_like_diagram_request(messages: List[Dict[str, str]]) -> bool:
     text = _last_user_text(messages)
-    return "exactly ONE mermaid code block" in text or "mermaid block was not valid" in text
+    return (
+        "exactly ONE mermaid code block" in text
+        or "mermaid block was not valid" in text
+    )
 
 
 def _looks_like_table_request(messages: List[Dict[str, str]]) -> bool:
@@ -88,12 +92,21 @@ async def chat(
 ) -> str:
     import json as _json
 
-    if _looks_like_map_prompt(messages) or _looks_like_reduce_prompt(messages) or json_mode:
+    if (
+        _looks_like_map_prompt(messages)
+        or _looks_like_reduce_prompt(messages)
+        or json_mode
+    ):
         return _json.dumps(_FAKE_REPORT)
     if _looks_like_diagram_request(messages):
-        return "**STUB MODE ACTIVE** — not a real model response.\n\n" + _STUB_DIAGRAM_REPLY
+        return (
+            "**STUB MODE ACTIVE** — not a real model response.\n\n"
+            + _STUB_DIAGRAM_REPLY
+        )
     if _looks_like_table_request(messages):
-        return "**STUB MODE ACTIVE** — not a real model response.\n\n" + _STUB_TABLE_REPLY
+        return (
+            "**STUB MODE ACTIVE** — not a real model response.\n\n" + _STUB_TABLE_REPLY
+        )
     return "This is a stub conversational reply from Fortis (no model loaded)."
 
 

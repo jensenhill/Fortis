@@ -10,6 +10,7 @@ with FLAT_SYSTEM_PROMPT / MAP_SYSTEM_PROMPT / REDUCE_SYSTEM_PROMPT wording:
 and Chroma/SQLite/upload/report dirs are the shared per-session temp dirs.
 No GPU, no real model, no network.
 """
+
 import io
 import json
 import threading
@@ -51,7 +52,10 @@ FAKE_REPORT = {
         }
     ],
     "overall_risk_rating": "High",
-    "recommendations_summary": ["Rotate exposed credentials", "Adopt a secrets manager"],
+    "recommendations_summary": [
+        "Rotate exposed credentials",
+        "Adopt a secrets manager",
+    ],
     "diagram": None,
 }
 
@@ -101,13 +105,15 @@ def client():
 
 def _make_engagement(client, client_name="Stress Co", engagement_name="Stress Eng"):
     resp = client.post(
-        "/engagements", json={"client_name": client_name, "engagement_name": engagement_name}
+        "/engagements",
+        json={"client_name": client_name, "engagement_name": engagement_name},
     )
     assert resp.status_code == 200
     return resp.json()
 
 
 # ---- Very large document ingestion ----------------------------------------
+
 
 def test_one_mb_document_ingestion_and_retrieval(client):
     """A ~1MB generated text doc must ingest fully, list under its engagement,
@@ -120,7 +126,13 @@ def test_one_mb_document_ingestion_and_retrieval(client):
 
     resp = client.post(
         "/upload",
-        files={"file": ("stress_big.txt", io.BytesIO(big_text.encode("utf-8")), "text/plain")},
+        files={
+            "file": (
+                "stress_big.txt",
+                io.BytesIO(big_text.encode("utf-8")),
+                "text/plain",
+            )
+        },
         data={"engagement_id": eng["id"]},
     )
     assert resp.status_code == 200
@@ -131,7 +143,10 @@ def test_one_mb_document_ingestion_and_retrieval(client):
     files = client.get(f"/upload/engagement/{eng['id']}/files").json()["files"]
     assert files == ["stress_big.txt"]
 
-    for query_fn in (vectorstore.query_user_documents, vectorstore.query_user_documents_hybrid):
+    for query_fn in (
+        vectorstore.query_user_documents,
+        vectorstore.query_user_documents_hybrid,
+    ):
         hits = query_fn(eng["id"], "firewall rule zzstressmarker", 5)
         assert len(hits) == 5
         assert all(h["metadata"]["engagement_id"] == eng["id"] for h in hits)
@@ -148,14 +163,25 @@ def test_one_mb_document_report_generation(client, call_log):
     big_text = line * (1024 * 1024 // len(line))
     resp = client.post(
         "/upload",
-        files={"file": ("stress_big.txt", io.BytesIO(big_text.encode("utf-8")), "text/plain")},
+        files={
+            "file": (
+                "stress_big.txt",
+                io.BytesIO(big_text.encode("utf-8")),
+                "text/plain",
+            )
+        },
         data={"engagement_id": eng["id"]},
     )
     assert resp.status_code == 200
 
     gen = client.post(
         "/report/generate",
-        json={"engagement_id": eng["id"], "format": "docx", "focus_instructions": "", "allow_stub": True},
+        json={
+            "engagement_id": eng["id"],
+            "format": "docx",
+            "focus_instructions": "",
+            "allow_stub": True,
+        },
     )
     assert gen.status_code == 200
     data = gen.json()
@@ -170,6 +196,7 @@ def test_one_mb_document_report_generation(client, call_log):
 
 # ---- Many engagement creation calls ----------------------------------------
 
+
 def test_fifty_engagement_creations_in_loop(client):
     """50 creation calls across 5 clients must all succeed, return unique
     readable slug ids, and all show up on the list endpoint."""
@@ -178,7 +205,10 @@ def test_fifty_engagement_creations_in_loop(client):
         client_name = f"Stress Client {i % 5}"
         resp = client.post(
             "/engagements",
-            json={"client_name": client_name, "engagement_name": f"Loop Engagement {i}"},
+            json={
+                "client_name": client_name,
+                "engagement_name": f"Loop Engagement {i}",
+            },
         )
         assert resp.status_code == 200, f"creation {i} failed: {resp.text}"
         data = resp.json()
@@ -194,7 +224,9 @@ def test_fifty_engagement_creations_in_loop(client):
     assert set(ids) <= listed_ids
 
     for i in range(5):
-        per_client = client.get("/engagements", params={"client_id": f"stress-client-{i}"}).json()
+        per_client = client.get(
+            "/engagements", params={"client_id": f"stress-client-{i}"}
+        ).json()
         assert len(per_client) == 10
 
 
@@ -214,6 +246,7 @@ def test_fifty_idempotent_creation_calls_return_same_id(client):
 
 # ---- Rapid sequential chat turns -------------------------------------------
 
+
 def test_thirty_rapid_chat_turns_stay_correct(client, call_log):
     """30 sequential chat calls on one engagement: every response must be the
     canned stub reply, and each turn must trigger exactly one LLM call."""
@@ -222,10 +255,15 @@ def test_thirty_rapid_chat_turns_stay_correct(client, call_log):
     for i in range(30):
         resp = client.post(
             "/chat",
-            json={"engagement_id": eng["id"], "message": f"stress turn number {i}: what risks do you see?"},
+            json={
+                "engagement_id": eng["id"],
+                "message": f"stress turn number {i}: what risks do you see?",
+            },
         )
         assert resp.status_code == 200, f"chat turn {i} failed: {resp.text}"
-        assert resp.json()["reply"] == "This is a stub conversational reply from Fortis."
+        assert (
+            resp.json()["reply"] == "This is a stub conversational reply from Fortis."
+        )
 
     assert len(call_log) == 30
 
@@ -240,10 +278,16 @@ def test_thirty_chat_turns_across_engagements_keep_scoping(client):
         for eng in (eng_a, eng_b):
             resp = client.post(
                 "/chat",
-                json={"engagement_id": eng["id"], "message": f"turn {i} for {eng['id']}"},
+                json={
+                    "engagement_id": eng["id"],
+                    "message": f"turn {i} for {eng['id']}",
+                },
             )
             assert resp.status_code == 200
-            assert resp.json()["reply"] == "This is a stub conversational reply from Fortis."
+            assert (
+                resp.json()["reply"]
+                == "This is a stub conversational reply from Fortis."
+            )
 
 
 # ---- Unicode / adversarial chat input ---------------------------------------
@@ -278,9 +322,15 @@ def test_json_escaped_lone_surrogate_message_does_not_500(client):
     which utf-8-strict encoding rejects. The request must still get a normal
     200 reply, not a 500."""
     eng = _make_engagement(client, "Adversarial Co", "Surrogate Test")
-    body = json.dumps({"engagement_id": eng["id"], "message": "PLACEHOLDER"}).encode("utf-8")
-    body = body.replace(b'"message": "PLACEHOLDER"', b'"message": "lone \\ud800 surrogate"')
-    resp = client.post("/chat", content=body, headers={"content-type": "application/json"})
+    body = json.dumps({"engagement_id": eng["id"], "message": "PLACEHOLDER"}).encode(
+        "utf-8"
+    )
+    body = body.replace(
+        b'"message": "PLACEHOLDER"', b'"message": "lone \\ud800 surrogate"'
+    )
+    resp = client.post(
+        "/chat", content=body, headers={"content-type": "application/json"}
+    )
     assert resp.status_code == 200
     assert resp.json()["reply"] == "This is a stub conversational reply from Fortis."
 
@@ -288,9 +338,15 @@ def test_json_escaped_lone_surrogate_message_does_not_500(client):
 def test_json_escaped_lone_surrogate_in_engagement_creation(client):
     """Same surrogate hazard on engagement creation: an unpaired surrogate in a
     client name must not 500 (it ends up in SQLite TEXT and report headers)."""
-    body = json.dumps({"client_name": "PLACEHOLDER", "engagement_name": "Surrogate Eng"}).encode("utf-8")
-    body = body.replace(b'"client_name": "PLACEHOLDER"', b'"client_name": "lone \\ud800 corp"')
-    resp = client.post("/engagements", content=body, headers={"content-type": "application/json"})
+    body = json.dumps(
+        {"client_name": "PLACEHOLDER", "engagement_name": "Surrogate Eng"}
+    ).encode("utf-8")
+    body = body.replace(
+        b'"client_name": "PLACEHOLDER"', b'"client_name": "lone \\ud800 corp"'
+    )
+    resp = client.post(
+        "/engagements", content=body, headers={"content-type": "application/json"}
+    )
     assert resp.status_code == 200
     assert resp.json()["id"]
 
@@ -302,7 +358,9 @@ def test_json_escaped_lone_surrogate_in_upload_filename(client):
     eng = _make_engagement(client, "Adversarial Co", "Surrogate Upload")
     body = (
         b"--BOUNDARY\r\n"
-        b'Content-Disposition: form-data; name="engagement_id"\r\n\r\n' + eng["id"].encode() + b"\r\n"
+        b'Content-Disposition: form-data; name="engagement_id"\r\n\r\n'
+        + eng["id"].encode()
+        + b"\r\n"
         b"--BOUNDARY\r\n"
         b'Content-Disposition: form-data; name="file"; filename="lone \xed\xa0\x80.txt"\r\n'
         b"Content-Type: text/plain\r\n\r\n"
@@ -325,12 +383,15 @@ def test_adversarial_chat_stream_does_not_500(client):
     """The streaming endpoint must tolerate the same adversarial inputs."""
     eng = _make_engagement(client, "Adversarial Co", "Stream Test")
     for message in ("🔥🛡️ stream risks?", "请分析 防火墙", "B" * 50_000):
-        resp = client.post("/chat/stream", json={"engagement_id": eng["id"], "message": message})
+        resp = client.post(
+            "/chat/stream", json={"engagement_id": eng["id"], "message": message}
+        )
         assert resp.status_code == 200
         assert len(resp.text) > 0
 
 
 # ---- Concurrent ingestion via threads ----------------------------------------
+
 
 def test_concurrent_uploads_four_threads_five_each(client):
     """4 threads x 5 uploads each, all through one shared TestClient (the same
@@ -338,7 +399,9 @@ def test_concurrent_uploads_four_threads_five_each(client):
     must all land: each engagement ends with exactly its 5 files, no errors."""
     eng_ids = []
     for i in range(4):
-        eng_ids.append(_make_engagement(client, "Concurrent Co", f"Concurrent Eng {i}")["id"])
+        eng_ids.append(
+            _make_engagement(client, "Concurrent Co", f"Concurrent Eng {i}")["id"]
+        )
 
     failures = []
 
@@ -348,7 +411,13 @@ def test_concurrent_uploads_four_threads_five_each(client):
                 content = f"concurrent upload {tid}-{j}: firewall rule allows port {443 + j}\n"
                 resp = client.post(
                     "/upload",
-                    files={"file": (f"t{tid}-{j}.txt", io.BytesIO(content.encode()), "text/plain")},
+                    files={
+                        "file": (
+                            f"t{tid}-{j}.txt",
+                            io.BytesIO(content.encode()),
+                            "text/plain",
+                        )
+                    },
                     data={"engagement_id": eng_ids[tid]},
                 )
                 if resp.status_code != 200:
@@ -375,7 +444,9 @@ def test_concurrent_uploads_four_threads_five_each(client):
 def test_concurrent_chat_and_uploads_mixed(client, call_log):
     """Uploads and chats racing together must all succeed and never corrupt
     per-engagement scoping."""
-    eng_ids = [_make_engagement(client, "Mixed Co", f"Mixed Eng {i}")["id"] for i in range(3)]
+    eng_ids = [
+        _make_engagement(client, "Mixed Co", f"Mixed Eng {i}")["id"] for i in range(3)
+    ]
     failures = []
 
     def uploader(tid):
@@ -383,7 +454,13 @@ def test_concurrent_chat_and_uploads_mixed(client, call_log):
             for j in range(5):
                 resp = client.post(
                     "/upload",
-                    files={"file": (f"m{tid}-{j}.txt", io.BytesIO(f"mixed content {tid} {j}".encode()), "text/plain")},
+                    files={
+                        "file": (
+                            f"m{tid}-{j}.txt",
+                            io.BytesIO(f"mixed content {tid} {j}".encode()),
+                            "text/plain",
+                        )
+                    },
                     data={"engagement_id": eng_ids[tid]},
                 )
                 if resp.status_code != 200:
@@ -396,7 +473,10 @@ def test_concurrent_chat_and_uploads_mixed(client, call_log):
             for _ in range(10):
                 resp = client.post(
                     "/chat",
-                    json={"engagement_id": eng_ids[tid], "message": f"mixed chat {tid}"},
+                    json={
+                        "engagement_id": eng_ids[tid],
+                        "message": f"mixed chat {tid}",
+                    },
                 )
                 if resp.status_code != 200:
                     failures.append(("chat", tid, resp.status_code))

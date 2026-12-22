@@ -9,6 +9,7 @@ Detects, best-effort and without hard dependencies:
   as the proxy; whether the installed wheel actually has CUDA is checked by
   the setup script at install time and recorded to a marker file)
 """
+
 import ctypes
 import os
 import platform
@@ -22,13 +23,15 @@ from typing import Dict
 @dataclass
 class Hardware:
     ram_gb: float
-    vram_gb: float          # 0.0 if no dedicated NVIDIA GPU detected
+    vram_gb: float  # 0.0 if no dedicated NVIDIA GPU detected
     has_nvidia: bool
 
 
 def cuda_marker_exists() -> bool:
     """True when the setup script recorded a verified CUDA llama-cpp wheel."""
-    marker = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".llama-cuda-ok")
+    marker = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".llama-cuda-ok"
+    )
     return os.path.exists(marker)
 
 
@@ -44,10 +47,11 @@ def free_vram_gb() -> float:
     0.0 when no NVIDIA GPU is present or the query fails."""
     try:
         import pynvml  # type: ignore
+
         pynvml.nvmlInit()
         try:
             h = pynvml.nvmlDeviceGetHandleByIndex(0)
-            return pynvml.nvmlDeviceGetMemoryInfo(h).free / (1024 ** 3)
+            return pynvml.nvmlDeviceGetMemoryInfo(h).free / (1024**3)
         finally:
             pynvml.nvmlShutdown()
     except Exception:
@@ -57,7 +61,9 @@ def free_vram_gb() -> float:
         try:
             out = subprocess.run(
                 [smi, "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True,
+                text=True,
+                timeout=5,
             )
             mb = int(out.stdout.strip().splitlines()[0])
             return mb / 1024.0
@@ -72,6 +78,7 @@ def physical_core_estimate() -> int:
     assumption). settings.n_threads > 0 overrides the estimate."""
     try:
         from core.config import settings
+
         if settings.n_threads > 0:
             return int(settings.n_threads)
     except Exception:
@@ -85,6 +92,7 @@ def physical_core_estimate() -> int:
 def _ram_gb() -> float:
     try:
         if platform.system() == "Windows":
+
             class MEMORYSTATUSEX(ctypes.Structure):
                 _fields_ = [
                     ("dwLength", ctypes.c_ulong),
@@ -97,15 +105,16 @@ def _ram_gb() -> float:
                     ("ullAvailVirtual", ctypes.c_ulonglong),
                     ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
                 ]
+
             stat = MEMORYSTATUSEX()
             stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
             ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
-            return stat.ullTotalPhys / (1024 ** 3)
+            return stat.ullTotalPhys / (1024**3)
         else:
             with open("/proc/meminfo") as f:
                 for line in f:
                     if line.startswith("MemTotal:"):
-                        return int(line.split()[1]) / (1024 ** 2)
+                        return int(line.split()[1]) / (1024**2)
     except Exception:
         pass
     return 8.0  # conservative default
@@ -115,10 +124,11 @@ def _vram_gb() -> float:
     # 1) pynvml if installed
     try:
         import pynvml  # type: ignore
+
         pynvml.nvmlInit()
         try:
             h = pynvml.nvmlDeviceGetHandleByIndex(0)
-            return pynvml.nvmlDeviceGetMemoryInfo(h).total / (1024 ** 3)
+            return pynvml.nvmlDeviceGetMemoryInfo(h).total / (1024**3)
         finally:
             pynvml.nvmlShutdown()
     except Exception:
@@ -129,7 +139,9 @@ def _vram_gb() -> float:
         try:
             out = subprocess.run(
                 [smi, "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True,
+                text=True,
+                timeout=5,
             )
             mb = int(out.stdout.strip().splitlines()[0])
             return mb / 1024.0
@@ -141,14 +153,17 @@ def _vram_gb() -> float:
         try:
             out = subprocess.run(
                 [glxinfo, "-B"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True,
+                text=True,
+                timeout=5,
             )
             match = re.search(r"Video memory:\s*(\d+)\s*MB", out.stdout, re.IGNORECASE)
             if match:
-                return int(match.group(1))/1024.0
+                return int(match.group(1)) / 1024.0
         except Exception as e:
             pass
     return 0.0
+
 
 def _has_nvidia() -> bool:
     return _vram_gb() > 0.0
@@ -160,7 +175,7 @@ def detect() -> Hardware:
 
 def suggest_tiers(hw: Hardware) -> Dict[str, str]:
     """Picks model tier ids for each role based on hardware.
-    
+
     Matrix:
     - vram_gb >= 5.5  -> {"chat": "8b-llama", "grc": "8b-llama", "code": "7b-coder", "osint": "7b-r1", "cti": "8b-llama"}
     - vram_gb >= 3.5  -> {"chat": "4b", "grc": "4b", "code": "3b-coder", "osint": "4b", "cti": "4b"}
@@ -169,10 +184,10 @@ def suggest_tiers(hw: Hardware) -> Dict[str, str]:
     - else -> {"chat": "0.8b", "grc": "0.8b", "code": "1.5b-coder", "osint": "0.8b", "cti": "0.8b"}
     """
     from engine.model_manager import TIERS
-    
+
     def _fallback(tier_id: str) -> str:
         return tier_id if tier_id in TIERS else "4b"
-    
+
     if hw.vram_gb >= 5.5:
         return {
             "chat": _fallback("8b-llama"),

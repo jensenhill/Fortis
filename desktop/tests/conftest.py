@@ -20,6 +20,7 @@ Hugging Face:
   test_integration.py, not stubbed here, since different tests need
   different canned responses.
 """
+
 import os
 import tempfile
 
@@ -42,17 +43,25 @@ import pytest  # noqa: E402
 
 import engine.llama_engine as llama_engine
 
+
 class _FakeLLM:
     def __init__(self, record: list):
         self._record = record
 
-    def create_chat_completion(self, messages, max_tokens, temperature, stop, stream=False):
-        self._record.append({"max_tokens": max_tokens, "temperature": temperature, "stream": stream})
+    def create_chat_completion(
+        self, messages, max_tokens, temperature, stop, stream=False
+    ):
+        self._record.append(
+            {"max_tokens": max_tokens, "temperature": temperature, "stream": stream}
+        )
         return {"choices": [{"message": {"content": "ok"}}]}
+
 
 @pytest.fixture
 def fake_model(monkeypatch):
     record = []
     monkeypatch.setattr(llama_engine, "ensure_loaded", lambda: None)
-    monkeypatch.setattr(llama_engine, "_STATE", {"model": _FakeLLM(record), "path": "fake.gguf"})
+    monkeypatch.setattr(
+        llama_engine, "_STATE", {"model": _FakeLLM(record), "path": "fake.gguf"}
+    )
     return record

@@ -21,6 +21,7 @@ Two paths, chosen automatically by total content size:
 Both paths return the same SecurityReport schema, so callers (the report
 router) don't need to know or care which path ran.
 """
+
 import json
 import logging
 from typing import List, Dict, Tuple
@@ -217,7 +218,10 @@ async def _call_json(system_prompt: str, user_content: str) -> Dict:
 
 async def _call_json_once(system_prompt: str, user_content: str) -> Dict:
     raw = await chat(
-        [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_content}],
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
         temperature=0.1,
         json_mode=True,
     )
@@ -226,6 +230,7 @@ async def _call_json_once(system_prompt: str, user_content: str) -> Dict:
 
 def _parse_json_response(text: str) -> Dict:
     import re
+
     pattern = r"```(?:json)?\s*(.*?)\s*```"
     match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
     if match:
@@ -244,11 +249,14 @@ def _parse_json_response(text: str) -> Dict:
 
 # ---- Flat path (small engagements) --------------------------------------
 
+
 async def _generate_flat(engagement_id: str, focus_instructions: str) -> SecurityReport:
     filenames = vectorstore.list_engagement_files(engagement_id)
     parts = ["=== Uploaded document excerpts ==="]
     for filename in filenames:
-        for i, chunk in enumerate(vectorstore.get_document_chunks(engagement_id, filename)):
+        for i, chunk in enumerate(
+            vectorstore.get_document_chunks(engagement_id, filename)
+        ):
             parts.append(f"[{filename} — chunk {i}]\n{chunk}")
 
     user_content = (
@@ -258,7 +266,9 @@ async def _generate_flat(engagement_id: str, focus_instructions: str) -> Securit
         + _framework_context_block()
     )
     if focus_instructions:
-        user_content += f"\n\n=== Additional client instructions ===\n{focus_instructions}"
+        user_content += (
+            f"\n\n=== Additional client instructions ===\n{focus_instructions}"
+        )
 
     data = await _call_json(FLAT_SYSTEM_PROMPT, user_content)
     return SecurityReport.model_validate(data)
@@ -266,13 +276,16 @@ async def _generate_flat(engagement_id: str, focus_instructions: str) -> Securit
 
 # ---- Map-reduce path (large engagements) ---------------------------------
 
+
 def _effective_batch_tokens() -> int:
     if settings.engine_slow_backend:
         return settings.map_batch_tokens * 2
     return settings.map_batch_tokens
 
 
-def _plan_map_batches(engagement_id: str, filenames: List[str], max_tokens: int) -> List[Tuple[str, List[List[str]]]]:
+def _plan_map_batches(
+    engagement_id: str, filenames: List[str], max_tokens: int
+) -> List[Tuple[str, List[List[str]]]]:
     """Pre-plans every file's batches once so progress totals are exact and
     slow backends can use fewer, larger LLM calls."""
     plan: List[Tuple[str, List[List[str]]]] = []
@@ -281,12 +294,18 @@ def _plan_map_batches(engagement_id: str, filenames: List[str], max_tokens: int)
         plan.append((filename, _batch_chunks(chunks, max_tokens)))
     return plan
 
-async def _map_document(filename: str, batches: List[List[str]]) -> Tuple[List[Dict], List[str]]:
+
+async def _map_document(
+    filename: str, batches: List[List[str]]
+) -> Tuple[List[Dict], List[str]]:
     all_findings: List[Dict] = []
     all_key_points: List[str] = []
 
     for batch_num, batch in enumerate(batches, start=1):
-        content = f"=== {filename} (batch {batch_num}/{len(batches)}) ===\n\n" + "\n\n".join(batch)
+        content = (
+            f"=== {filename} (batch {batch_num}/{len(batches)}) ===\n\n"
+            + "\n\n".join(batch)
+        )
         data = await _call_json(MAP_SYSTEM_PROMPT, content)
         for finding in data.get("findings", []):
             finding.setdefault("source_file", filename)
@@ -297,7 +316,9 @@ async def _map_document(filename: str, batches: List[List[str]]) -> Tuple[List[D
     return all_findings, all_key_points
 
 
-async def _generate_map_reduce(engagement_id: str, focus_instructions: str) -> SecurityReport:
+async def _generate_map_reduce(
+    engagement_id: str, focus_instructions: str
+) -> SecurityReport:
     filenames = vectorstore.list_engagement_files(engagement_id)
     plan = _plan_map_batches(engagement_id, filenames, _effective_batch_tokens())
 
@@ -315,7 +336,11 @@ async def _generate_map_reduce(engagement_id: str, focus_instructions: str) -> S
         if key_points:
             file_summaries.append(f"{filename}: " + "; ".join(key_points))
 
-    progress.update(done=progress.snapshot()["total"] - 1, stage="reduce", detail="Merging candidate findings")
+    progress.update(
+        done=progress.snapshot()["total"] - 1,
+        stage="reduce",
+        detail="Merging candidate findings",
+    )
     reduce_parts = [_engagement_header(engagement_id)]
     reduce_parts.append("=== Per-file summaries ===\n" + "\n".join(file_summaries))
     reduce_parts.append(
@@ -324,7 +349,9 @@ async def _generate_map_reduce(engagement_id: str, focus_instructions: str) -> S
     )
     reduce_parts.append(_framework_context_block())
     if focus_instructions:
-        reduce_parts.append(f"=== Additional client instructions ===\n{focus_instructions}")
+        reduce_parts.append(
+            f"=== Additional client instructions ===\n{focus_instructions}"
+        )
 
     user_content = "\n\n".join(reduce_parts)
     data = await _call_json(REDUCE_SYSTEM_PROMPT, user_content)
@@ -333,9 +360,14 @@ async def _generate_map_reduce(engagement_id: str, focus_instructions: str) -> S
 
 # ---- Entry point ----------------------------------------------------------
 
-async def generate_security_report(engagement_id: str, focus_instructions: str = "") -> SecurityReport:
+
+async def generate_security_report(
+    engagement_id: str, focus_instructions: str = ""
+) -> SecurityReport:
     try:
-        report = await _generate_security_report_inner(engagement_id, focus_instructions)
+        report = await _generate_security_report_inner(
+            engagement_id, focus_instructions
+        )
     except Exception:
         progress.fail()
         raise
@@ -343,7 +375,9 @@ async def generate_security_report(engagement_id: str, focus_instructions: str =
     return report
 
 
-async def _generate_security_report_inner(engagement_id: str, focus_instructions: str = "") -> SecurityReport:
+async def _generate_security_report_inner(
+    engagement_id: str, focus_instructions: str = ""
+) -> SecurityReport:
     filenames = vectorstore.list_engagement_files(engagement_id)
     if not filenames:
         raise ValueError("No documents have been uploaded for this engagement yet.")
@@ -356,13 +390,15 @@ async def _generate_security_report_inner(engagement_id: str, focus_instructions
     if total_tokens <= settings.hierarchical_threshold_tokens:
         logger.info(
             "Engagement %s: %d tokens <= threshold, using flat analysis pass",
-            engagement_id, total_tokens,
+            engagement_id,
+            total_tokens,
         )
         progress.start(total=1, detail="Single-pass analysis")
         return await _generate_flat(engagement_id, focus_instructions)
 
     logger.info(
         "Engagement %s: %d tokens > threshold, using map-reduce analysis pipeline",
-        engagement_id, total_tokens,
+        engagement_id,
+        total_tokens,
     )
     return await _generate_map_reduce(engagement_id, focus_instructions)

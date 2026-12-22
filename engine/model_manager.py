@@ -19,6 +19,7 @@ queried at download time so we always grab the actual quantized filename even
 if it changes upstream. The active model is recorded in a small JSON state
 file next to the weights so the engine knows what to load after restart.
 """
+
 import json
 import logging
 import os
@@ -129,6 +130,7 @@ _LOCK = threading.Lock()
 
 # ---- Active model state ---------------------------------------------------
 
+
 def current_selection() -> Optional[str]:
     """Absolute path of the selected GGUF, if it exists on disk."""
     try:
@@ -165,11 +167,13 @@ def list_local_models() -> list:
             for f in files:
                 if f.lower().endswith(".gguf"):
                     full_path = os.path.join(root, f)
-                    models.append({
-                        "path": full_path,
-                        "name": f,
-                        "size_gb": round(os.path.getsize(full_path) / 1024 ** 3, 2),
-                    })
+                    models.append(
+                        {
+                            "path": full_path,
+                            "name": f,
+                            "size_gb": round(os.path.getsize(full_path) / 1024**3, 2),
+                        }
+                    )
         return sorted(models, key=lambda m: m["name"])
     except OSError:
         return []
@@ -200,13 +204,18 @@ def tier_status() -> dict:
 
 # ---- Download --------------------------------------------------------------
 
+
 def _pick_gguf_file(repo_id: str, quant: str = "q4_k_m") -> str:
     from huggingface_hub import HfApi
+
     files = HfApi().list_repo_files(repo_id, repo_type="model")
     quant_lower = quant.lower()
     candidates = [
-        f for f in files
-        if f.lower().endswith(".gguf") and quant_lower in f.lower() and "imatrix" not in f.lower()
+        f
+        for f in files
+        if f.lower().endswith(".gguf")
+        and quant_lower in f.lower()
+        and "imatrix" not in f.lower()
     ]
     if not candidates:
         candidates = [f for f in files if f.lower().endswith(".gguf")]
@@ -220,7 +229,9 @@ def download_progress() -> dict:
     return dict(_DOWNLOADING)
 
 
-def download_tier(tier_id: str, progress_cb: Optional[Callable[[float], None]] = None) -> str:
+def download_tier(
+    tier_id: str, progress_cb: Optional[Callable[[float], None]] = None
+) -> str:
     """Downloads the tier's GGUF (resumable) and selects it. Blocking; call
     from a worker thread. Returns the local path."""
     if tier_id not in TIERS:
@@ -235,7 +246,11 @@ def download_tier(tier_id: str, progress_cb: Optional[Callable[[float], None]] =
 
         def hook(progress) -> None:
             try:
-                frac = progress.fraction_completed if hasattr(progress, "fraction_completed") else 0.0
+                frac = (
+                    progress.fraction_completed
+                    if hasattr(progress, "fraction_completed")
+                    else 0.0
+                )
             except Exception:
                 frac = 0.0
             _DOWNLOADING["progress"] = frac

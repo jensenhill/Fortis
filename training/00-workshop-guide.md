@@ -255,18 +255,18 @@ def chunk_text(text, chunk_size_tokens=500, overlap_tokens=75):
 
 ```python
 # Two collections:
-_user_docs     # Uploaded client documents (scoped by engagement_id)
-_frameworks    # NIST CSF, OWASP, CIS Controls, MITRE ATT&CK
+_user_docs  # Uploaded client documents (scoped by engagement_id)
+_frameworks  # NIST CSF, OWASP, CIS Controls, MITRE ATT&CK
 ```
 
 **Query flow:**
 ```python
 def query_user_documents(engagement_id, query, top_k=6):
-    query_vector = embed_query(query)          # Embed the question
-    results = _user_docs.query(                # Vector similarity search
+    query_vector = embed_query(query)  # Embed the question
+    results = _user_docs.query(  # Vector similarity search
         query_embeddings=[query_vector],
         n_results=top_k,
-        where={"engagement_id": engagement_id} # Scoped to this engagement
+        where={"engagement_id": engagement_id},  # Scoped to this engagement
     )
     return results  # Top 6 most relevant chunks
 ```
@@ -325,7 +325,7 @@ no HTTP hop. The chat template is applied by llama.cpp via
 ```python
 # engine/llama_engine.py — chat entry point (simplified)
 def chat(messages, temperature=0.2, max_tokens=None):
-    model = _get_or_load_model()   # lazy-load inside a lock, with warm-up
+    model = _get_or_load_model()  # lazy-load inside a lock, with warm-up
     out = model.create_chat_completion(
         messages=messages,
         temperature=temperature,
@@ -408,13 +408,14 @@ The structured `SecurityReport` Pydantic model is rendered into three formats:
 ```python
 class Finding(BaseModel):
     title: str
-    severity: str        # Critical | High | Medium | Low | Informational
+    severity: str  # Critical | High | Medium | Low | Informational
     description: str
-    evidence: str        # Quoted from source document
-    source_file: Optional[str]   # Which uploaded file, when known
-    framework: Optional[str]     # NIST_CSF | OWASP_TOP10 | CIS_CONTROLS | ...
-    control_id: Optional[str]    # e.g., PR.AA, A01:2025, CIS-6
-    remediation: str             # Actionable fix
+    evidence: str  # Quoted from source document
+    source_file: Optional[str]  # Which uploaded file, when known
+    framework: Optional[str]  # NIST_CSF | OWASP_TOP10 | CIS_CONTROLS | ...
+    control_id: Optional[str]  # e.g., PR.AA, A01:2025, CIS-6
+    remediation: str  # Actionable fix
+
 
 class SecurityReport(BaseModel):
     title: str
@@ -424,7 +425,7 @@ class SecurityReport(BaseModel):
     findings: List[Finding]
     overall_risk_rating: str
     recommendations_summary: List[str]
-    diagram: Optional[str]       # Mermaid source, when the model draws one
+    diagram: Optional[str]  # Mermaid source, when the model draws one
 ```
 
 **Important:** Reports are rendered by code, not by the LLM. The LLM produces the data; the Python renderers produce the document. This guarantees structurally valid output every time.

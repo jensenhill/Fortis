@@ -1,6 +1,7 @@
 """
 Tests for structured output detection, validation, and retry logic.
 """
+
 import asyncio
 import os
 
@@ -21,30 +22,38 @@ FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures", "structured")
 
 # ---- Intent detection ----------------------------------------------------
 
-@pytest.mark.parametrize("text,expected_intent", [
-    ("draw a diagram of the network", "diagram"),
-    ("show the topology", "diagram"),
-    ("flow chart of the attack path", "diagram"),
-    ("visualize the architecture", "diagram"),
-    ("compare findings in a table", "table"),
-    ("give me a matrix of hosts vs vulnerabilities", "table"),
-    ("bar chart of severities", "table"),
-    ("what is XSS", None),
-    ("summarize the report", None),
-])
+
+@pytest.mark.parametrize(
+    "text,expected_intent",
+    [
+        ("draw a diagram of the network", "diagram"),
+        ("show the topology", "diagram"),
+        ("flow chart of the attack path", "diagram"),
+        ("visualize the architecture", "diagram"),
+        ("compare findings in a table", "table"),
+        ("give me a matrix of hosts vs vulnerabilities", "table"),
+        ("bar chart of severities", "table"),
+        ("what is XSS", None),
+        ("summarize the report", None),
+    ],
+)
 def test_detect_structured_output_request(text, expected_intent):
     assert detect_structured_output_request(text) == expected_intent
 
 
 # ---- Mermaid validation over fixtures ------------------------------------
 
-@pytest.mark.parametrize("filename,expected_valid", [
-    ("valid_flowchart_td.mmd", True),
-    ("valid_flowchart_lr.mmd", True),
-    ("valid_sequence.mmd", True),
-    ("invalid_shape_syntax.mmd", False),
-    ("invalid_unbalanced.mmd", False),
-])
+
+@pytest.mark.parametrize(
+    "filename,expected_valid",
+    [
+        ("valid_flowchart_td.mmd", True),
+        ("valid_flowchart_lr.mmd", True),
+        ("valid_sequence.mmd", True),
+        ("invalid_shape_syntax.mmd", False),
+        ("invalid_unbalanced.mmd", False),
+    ],
+)
 def test_is_valid_mermaid_fixtures(filename, expected_valid):
     path = os.path.join(FIXTURES_DIR, filename)
     with open(path, "r", encoding="utf-8") as f:
@@ -88,10 +97,14 @@ sequenceDiagram
 
 # ---- GFM table validation over fixtures ----------------------------------
 
-@pytest.mark.parametrize("filename,expected_valid", [
-    ("valid_table.md", True),
-    ("invalid_table.md", False),
-])
+
+@pytest.mark.parametrize(
+    "filename,expected_valid",
+    [
+        ("valid_table.md", True),
+        ("invalid_table.md", False),
+    ],
+)
 def test_is_valid_gfm_table_fixtures(filename, expected_valid):
     path = os.path.join(FIXTURES_DIR, filename)
     with open(path, "r", encoding="utf-8") as f:
@@ -100,6 +113,7 @@ def test_is_valid_gfm_table_fixtures(filename, expected_valid):
 
 
 # ---- FORMAT_INSTRUCTIONS and REPAIR_INSTRUCTIONS checks ------------------
+
 
 def test_format_instructions_diagram_mentions_types():
     diag_instr = FORMAT_INSTRUCTIONS["diagram"]
@@ -128,11 +142,12 @@ def test_repair_instructions_table_mentions_format():
 
 # ---- Retry path: bad then good -------------------------------------------
 
+
 def test_run_structured_turn_retries_on_bad_mermaid(monkeypatch):
     from core.routers.chat import run_structured_turn
-    
+
     call_count = 0
-    
+
     async def fake_chat_bad_then_good(messages, temperature=0.2, json_mode=False):
         nonlocal call_count
         call_count += 1
@@ -148,16 +163,20 @@ flowchart LR
 flowchart LR
     A["Node A"] --> B["Node B"]
 ```"""
-    
+
     import core.routers.chat as chat_module
+
     monkeypatch.setattr(chat_module, "chat", fake_chat_bad_then_good)
-    monkeypatch.setattr("core.rag.build_chat_messages", lambda eid, msg, hist, role=None: [{"role": "user", "content": msg}])
-    
+    monkeypatch.setattr(
+        "core.rag.build_chat_messages",
+        lambda eid, msg, hist, role=None: [{"role": "user", "content": msg}],
+    )
+
     async def run_test():
         return await run_structured_turn("test-eng", "draw a diagram", [], "diagram")
-    
+
     result = asyncio.run(run_test())
-    
+
     assert call_count == 2
     assert "flowchart LR" in result
     assert reply_has_valid_diagram(result) is True
@@ -165,9 +184,9 @@ flowchart LR
 
 def test_run_structured_turn_both_attempts_bad(monkeypatch):
     from core.routers.chat import run_structured_turn
-    
+
     call_count = 0
-    
+
     async def fake_chat_always_bad(messages, temperature=0.2, json_mode=False):
         nonlocal call_count
         call_count += 1
@@ -176,16 +195,20 @@ def test_run_structured_turn_both_attempts_bad(monkeypatch):
 flowchart LR
     A["Unbalanced
 ```"""
-    
+
     import core.routers.chat as chat_module
+
     monkeypatch.setattr(chat_module, "chat", fake_chat_always_bad)
-    monkeypatch.setattr("core.rag.build_chat_messages", lambda eid, msg, hist, role=None: [{"role": "user", "content": msg}])
-    
+    monkeypatch.setattr(
+        "core.rag.build_chat_messages",
+        lambda eid, msg, hist, role=None: [{"role": "user", "content": msg}],
+    )
+
     async def run_test():
         return await run_structured_turn("test-eng", "draw a diagram", [], "diagram")
-    
+
     result = asyncio.run(run_test())
-    
+
     assert call_count == 2
     assert "flowchart LR" in result
     assert reply_has_valid_diagram(result) is False
@@ -193,33 +216,46 @@ flowchart LR
 
 # ---- Orchestrator wiring -------------------------------------------------
 
+
 def test_orchestrator_structured_intent_wiring(monkeypatch):
     from server.orchestration import Orchestrator
-    
+
     canned_reply = """```mermaid
 flowchart LR
     A["Test"] --> B["Diagram"]
 ```"""
-    
-    async def fake_run_structured_turn(engagement_id, message, history, intent, role=None):
+
+    async def fake_run_structured_turn(
+        engagement_id, message, history, intent, role=None
+    ):
         return canned_reply
-    
-    monkeypatch.setattr("server.orchestration.run_structured_turn", fake_run_structured_turn)
-    monkeypatch.setattr("server.orchestration.store.get_active_engagement", lambda uid: {
-        "id": "test-eng", "client_name": "Test", "name": "Test", "status": "active"
-    })
-    monkeypatch.setattr("server.orchestration.vectorstore.list_engagement_files", lambda eid: [])
-    
+
+    monkeypatch.setattr(
+        "server.orchestration.run_structured_turn", fake_run_structured_turn
+    )
+    monkeypatch.setattr(
+        "server.orchestration.store.get_active_engagement",
+        lambda uid: {
+            "id": "test-eng",
+            "client_name": "Test",
+            "name": "Test",
+            "status": "active",
+        },
+    )
+    monkeypatch.setattr(
+        "server.orchestration.vectorstore.list_engagement_files", lambda eid: []
+    )
+
     orch = Orchestrator()
     result = orch.chat_turn("draw a network diagram", history=[])
-    
+
     assert result["kind"] == "chat"
     assert canned_reply in result["text"]
 
 
 def test_orchestrator_report_intent_takes_priority(monkeypatch):
     from server.orchestration import Orchestrator
-    
+
     def fake_generate_report_download(self, engagement_id, fmt, focus_text):
         return {
             "download_url": "/report/download/test.docx",
@@ -227,34 +263,57 @@ def test_orchestrator_report_intent_takes_priority(monkeypatch):
             "overall_risk_rating": "Medium",
             "engagement": {"client_name": "Test", "engagement_name": "Test"},
         }
-    
-    monkeypatch.setattr(Orchestrator, "generate_report_download", fake_generate_report_download)
-    monkeypatch.setattr("server.orchestration.store.get_active_engagement", lambda uid: {
-        "id": "test-eng", "client_name": "Test", "name": "Test", "status": "active"
-    })
-    monkeypatch.setattr("server.orchestration.vectorstore.list_engagement_files", lambda eid: [])
-    
+
+    monkeypatch.setattr(
+        Orchestrator, "generate_report_download", fake_generate_report_download
+    )
+    monkeypatch.setattr(
+        "server.orchestration.store.get_active_engagement",
+        lambda uid: {
+            "id": "test-eng",
+            "client_name": "Test",
+            "name": "Test",
+            "status": "active",
+        },
+    )
+    monkeypatch.setattr(
+        "server.orchestration.vectorstore.list_engagement_files", lambda eid: []
+    )
+
     orch = Orchestrator()
     result = orch.chat_turn("generate a pdf report", history=[])
-    
+
     assert result["kind"] == "report"
 
 
 def test_orchestrator_plain_message_takes_normal_chat(monkeypatch):
     from server.orchestration import Orchestrator
-    
+
     async def fake_chat(messages):
         return "Normal chat response"
-    
+
     monkeypatch.setattr("engine.chat", fake_chat)
-    monkeypatch.setattr("server.orchestration.store.get_active_engagement", lambda uid: {
-        "id": "test-eng", "client_name": "Test", "name": "Test", "status": "active"
-    })
-    monkeypatch.setattr("server.orchestration.vectorstore.list_engagement_files", lambda eid: [])
-    monkeypatch.setattr("server.orchestration.rag.build_chat_messages", lambda eid, msg, hist, role=None, retrieval_query=None: [{"role": "user", "content": msg}])
-    
+    monkeypatch.setattr(
+        "server.orchestration.store.get_active_engagement",
+        lambda uid: {
+            "id": "test-eng",
+            "client_name": "Test",
+            "name": "Test",
+            "status": "active",
+        },
+    )
+    monkeypatch.setattr(
+        "server.orchestration.vectorstore.list_engagement_files", lambda eid: []
+    )
+    monkeypatch.setattr(
+        "server.orchestration.rag.build_chat_messages",
+        lambda eid, msg, hist, role=None, retrieval_query=None: [
+            {"role": "user", "content": msg}
+        ],
+    )
+
     orch = Orchestrator()
     result = orch.chat_turn("what is XSS?", history=[])
-    
+
     assert result["kind"] == "chat"
     assert "Normal chat response" in result["text"]
