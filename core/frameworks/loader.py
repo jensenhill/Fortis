@@ -25,6 +25,7 @@ The framework name must be one of NIST_CSF, OWASP_TOP10, CIS_CONTROLS, or a
 new custom name -- custom names are also picked up automatically by the RAG
 retrieval and report generation, no code changes needed.
 """
+
 import argparse
 import sys
 
@@ -45,14 +46,18 @@ def main():
     parser = argparse.ArgumentParser(
         description="Load an official standard document as verbatim framework reference text."
     )
-    parser.add_argument("framework", help="Framework name, e.g. NIST_CSF, OWASP_TOP10, CIS_CONTROLS")
+    parser.add_argument(
+        "framework", help="Framework name, e.g. NIST_CSF, OWASP_TOP10, CIS_CONTROLS"
+    )
     parser.add_argument("file_path", help="Path to the official PDF or text document")
     args = parser.parse_args()
 
     n = load_framework_document(args.framework.upper(), args.file_path)
-    print(f"Loaded {n} verbatim chunks for framework '{args.framework.upper()}' "
-          f"from {args.file_path}. This replaces any built-in paraphrased seed "
-          f"for that framework.")
+    print(
+        f"Loaded {n} verbatim chunks for framework '{args.framework.upper()}' "
+        f"from {args.file_path}. This replaces any built-in paraphrased seed "
+        f"for that framework."
+    )
 
 
 if __name__ == "__main__":

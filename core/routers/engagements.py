@@ -12,6 +12,7 @@ router = APIRouter(prefix="/engagements", tags=["engagements"])
 
 # ---- Clients --------------------------------------------------------------
 
+
 class ClientCreate(BaseModel):
     name: str
 
@@ -27,6 +28,7 @@ async def list_clients():
 
 
 # ---- Engagements ------------------------------------------------------------
+
 
 class EngagementCreate(BaseModel):
     client_name: str
@@ -80,6 +82,7 @@ async def delete_engagement(engagement_id: str):
 
 
 # ---- Active engagement per user --------------------------------------------
+
 
 class ActiveEngagementSet(BaseModel):
     user_id: str

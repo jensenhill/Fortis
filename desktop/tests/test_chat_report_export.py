@@ -5,6 +5,7 @@ The chat UI sends every message (including "generate a docx report") to
 in settings.report_dir, matching what the sidebar "Open reports folder"
 button opens. This file pins that contract.
 """
+
 import io
 import os
 import re
@@ -47,7 +48,9 @@ def _make_engagement(client: TestClient, client_name: str, name: str) -> dict:
     return resp.json()
 
 
-def _upload(client: TestClient, engagement_id: str, text: str, filename: str = "doc.txt") -> None:
+def _upload(
+    client: TestClient, engagement_id: str, text: str, filename: str = "doc.txt"
+) -> None:
     resp = client.post(
         "/upload",
         files={"file": (filename, io.BytesIO(text.encode()), "text/plain")},
@@ -68,9 +71,11 @@ def stub_llm(monkeypatch):
             return '{"key_points": [], "findings": []}'
         if "already reviewed a client's real document set" in system_content:
             import json
+
             return json.dumps(FAKE_REPORT)
         if json_mode:
             import json
+
             return json.dumps(FAKE_REPORT)
         return "This is a stub conversational reply from Fortis."
 
@@ -94,12 +99,18 @@ def client():
 
 # ---- /chat/stream (what the chat UI actually calls) ------------------------
 
-@pytest.mark.parametrize("fmt,suffix,check", [
-    ("docx", ".docx", lambda b: b[:2] == b"PK"),
-    ("pptx", ".pptx", lambda b: b[:2] == b"PK"),
-    ("pdf", ".pdf", lambda b: b[:4] == b"%PDF"),
-])
-def test_stream_report_request_writes_file_to_report_dir(client, fmt, suffix, check, monkeypatch, fake_model):
+
+@pytest.mark.parametrize(
+    "fmt,suffix,check",
+    [
+        ("docx", ".docx", lambda b: b[:2] == b"PK"),
+        ("pptx", ".pptx", lambda b: b[:2] == b"PK"),
+        ("pdf", ".pdf", lambda b: b[:4] == b"%PDF"),
+    ],
+)
+def test_stream_report_request_writes_file_to_report_dir(
+    client, fmt, suffix, check, monkeypatch, fake_model
+):
     monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Chat Export Co", f"Stream {fmt}")
     _upload(client, eng["id"], "password=hunter2\n")
@@ -134,7 +145,9 @@ def test_stream_report_request_format_selection(client, monkeypatch, fake_model)
         ("generate a report", ".docx"),
     ):
         before = _reports_before()
-        resp = client.post("/chat/stream", json={"engagement_id": eng["id"], "message": text})
+        resp = client.post(
+            "/chat/stream", json={"engagement_id": eng["id"], "message": text}
+        )
         assert resp.status_code == 200
         new = set(os.listdir(settings.report_dir)) - before
         assert len(new) == 1 and new.pop().endswith(fmt), (text, new)
@@ -157,7 +170,9 @@ def test_stream_report_placeholder_warning_in_stub_mode(client, monkeypatch):
     assert resp.status_code == 200
     assert "placeholder" in body.lower()
     assert "Model" in body and "download" in body.lower()
-    assert set(os.listdir(settings.report_dir)) - before == set(), "no file must be written in stub mode"
+    assert set(os.listdir(settings.report_dir)) - before == set(), (
+        "no file must be written in stub mode"
+    )
 
 
 def test_stream_summary_question_is_chat_not_report(client, monkeypatch):
@@ -184,12 +199,15 @@ def test_stream_summary_question_is_chat_not_report(client, monkeypatch):
 
 # ---- /chat non-streaming parity -------------------------------------------
 
+
 def test_chat_report_request_writes_file(client, monkeypatch, fake_model):
     monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Chat Export Co", "Non Stream")
     _upload(client, eng["id"], "password=hunter2\n")
     before = _reports_before()
-    resp = client.post("/chat", json={"engagement_id": eng["id"], "message": "generate a report"})
+    resp = client.post(
+        "/chat", json={"engagement_id": eng["id"], "message": "generate a report"}
+    )
     assert resp.status_code == 200
     assert "Security report generated" in resp.json()["reply"]
     new = set(os.listdir(settings.report_dir)) - before
@@ -199,11 +217,14 @@ def test_chat_report_request_writes_file(client, monkeypatch, fake_model):
 # ---- /report slash command --------------------------------------------------
 def test_report_slash_command_generates_and_downloads(client, monkeypatch):
     import engine
+
     monkeypatch.setattr(engine, "get_backend", lambda: "llama")
-    
+
     eng = _make_engagement(client, "Slash Co", "Slash Report")
     _upload(client, eng["id"], "password=hunter2\n")
-    resp = client.post("/engagements/active", json={"user_id": "local", "engagement_id": eng["id"]})
+    resp = client.post(
+        "/engagements/active", json={"user_id": "local", "engagement_id": eng["id"]}
+    )
     assert resp.status_code == 200
     try:
         before = _reports_before()
@@ -219,7 +240,10 @@ def test_report_slash_command_generates_and_downloads(client, monkeypatch):
 
 # ---- error surfaces ----------------------------------------------------------
 
-def test_stream_report_without_documents_is_friendly_error(client, monkeypatch, fake_model):
+
+def test_stream_report_without_documents_is_friendly_error(
+    client, monkeypatch, fake_model
+):
     monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Chat Export Co", "No Docs")
     resp = client.post(
@@ -261,7 +285,10 @@ def test_chat_report_engagement_not_found_404():
     from server.app import app as server_app
 
     with TestClient(server_app) as client:
-        resp = client.post("/chat", json={"engagement_id": "nonexistent", "message": "generate a report"})
+        resp = client.post(
+            "/chat",
+            json={"engagement_id": "nonexistent", "message": "generate a report"},
+        )
         assert resp.status_code == 404
 
 
@@ -272,14 +299,13 @@ def test_invalid_report_format_via_chat_returns_400(client):
     # must still reject one if a caller passes it directly
     from core.routers.report import generate_report_result
 
-    result = __import__("asyncio").run(
-        generate_report_result(eng["id"], "xlsx", "")
-    )
+    result = __import__("asyncio").run(generate_report_result(eng["id"], "xlsx", ""))
     assert "error" in result and "format must be one of" in result["error"]
     assert result["status"] == 400
 
 
 # ---- detection parity ---------------------------------------------------------
+
 
 def test_detect_report_request_matrix():
     from core.report_intent import detect_report_request

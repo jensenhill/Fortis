@@ -27,13 +27,18 @@ def add_user_document_chunks(
 ) -> int:
     if not chunks:
         return 0
-    ids = [f"{engagement_id}::{filename}::{i}::{uuid.uuid4().hex[:8]}" for i in range(len(chunks))]
+    ids = [
+        f"{engagement_id}::{filename}::{i}::{uuid.uuid4().hex[:8]}"
+        for i in range(len(chunks))
+    ]
     metadatas = [
         {"engagement_id": engagement_id, "filename": filename, "chunk_index": i}
         for i in range(len(chunks))
     ]
     embeddings = embed_texts(chunks)
-    _user_docs.add(ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas)
+    _user_docs.add(
+        ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas
+    )
     bm25_index.mark_dirty(USER_DOCS_COLLECTION)
     return len(chunks)
 
@@ -47,7 +52,9 @@ def query_user_documents(engagement_id: str, query: str, top_k: int) -> List[Dic
     return _flatten(result)
 
 
-def query_frameworks(query: str, top_k: int, framework: Optional[str] = None) -> List[Dict]:
+def query_frameworks(
+    query: str, top_k: int, framework: Optional[str] = None
+) -> List[Dict]:
     where = {"framework": framework} if framework else None
     result = _frameworks.query(
         query_embeddings=[embed_query(query)],
@@ -57,7 +64,9 @@ def query_frameworks(query: str, top_k: int, framework: Optional[str] = None) ->
     return _flatten(result)
 
 
-def seed_framework_chunks(framework: str, chunks: List[Dict[str, str]], force: bool = False) -> None:
+def seed_framework_chunks(
+    framework: str, chunks: List[Dict[str, str]], force: bool = False
+) -> None:
     """chunks: list of dicts with at least {"id": control_id, "text": control_text}.
     Optional keys (title, version, source_url, function, category) are carried
     through into Chroma metadata for citation/transparency in reports.
@@ -75,17 +84,25 @@ def seed_framework_chunks(framework: str, chunks: List[Dict[str, str]], force: b
     texts = [c["text"] for c in chunks]
     metadatas = []
     for c in chunks:
-        meta = {"framework": framework, "control_id": c["id"], "source_type": "built_in"}
+        meta = {
+            "framework": framework,
+            "control_id": c["id"],
+            "source_type": "built_in",
+        }
         for optional_key in ("title", "version", "source_url", "function", "category"):
             if c.get(optional_key):
                 meta[optional_key] = c[optional_key]
         metadatas.append(meta)
     embeddings = embed_texts(texts)
-    _frameworks.add(ids=ids, embeddings=embeddings, documents=texts, metadatas=metadatas)
+    _frameworks.add(
+        ids=ids, embeddings=embeddings, documents=texts, metadatas=metadatas
+    )
     bm25_index.mark_dirty(FRAMEWORKS_COLLECTION)
 
 
-def load_verbatim_framework_document(framework: str, source_name: str, chunks: List[str]) -> int:
+def load_verbatim_framework_document(
+    framework: str, source_name: str, chunks: List[str]
+) -> int:
     """Ingests a user-supplied official standard document (e.g. the literal
     NIST/OWASP/CIS PDF, parsed and chunked the same way as an uploaded client
     document) as the authoritative text for `framework`, replacing any
@@ -96,7 +113,10 @@ def load_verbatim_framework_document(framework: str, source_name: str, chunks: L
     if existing["ids"]:
         _frameworks.delete(ids=existing["ids"])
 
-    ids = [f"{framework}::verbatim::{i}::{uuid.uuid4().hex[:8]}" for i in range(len(chunks))]
+    ids = [
+        f"{framework}::verbatim::{i}::{uuid.uuid4().hex[:8]}"
+        for i in range(len(chunks))
+    ]
     metadatas = [
         {
             "framework": framework,
@@ -107,7 +127,9 @@ def load_verbatim_framework_document(framework: str, source_name: str, chunks: L
         for i in range(len(chunks))
     ]
     embeddings = embed_texts(chunks)
-    _frameworks.add(ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas)
+    _frameworks.add(
+        ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas
+    )
     bm25_index.mark_dirty(FRAMEWORKS_COLLECTION)
     return len(chunks)
 
@@ -116,9 +138,9 @@ def get_document_chunks(engagement_id: str, filename: str) -> List[str]:
     """Returns all chunks for one uploaded file, in original order -- used by
     the map-reduce analysis pass to process a full document rather than a
     similarity-search subset."""
-    result = _user_docs.get(where={"$and": [
-        {"engagement_id": engagement_id}, {"filename": filename}
-    ]})
+    result = _user_docs.get(
+        where={"$and": [{"engagement_id": engagement_id}, {"filename": filename}]}
+    )
     pairs = sorted(
         zip(result["metadatas"], result["documents"]),
         key=lambda p: p[0]["chunk_index"],
@@ -138,7 +160,9 @@ def clear_engagement(engagement_id: str) -> None:
         bm25_index.mark_dirty(USER_DOCS_COLLECTION)
 
 
-def _rrf_fuse(dense_hits: List[Dict], bm25_hits: List[Dict], top_k: int, k: int) -> List[Dict]:
+def _rrf_fuse(
+    dense_hits: List[Dict], bm25_hits: List[Dict], top_k: int, k: int
+) -> List[Dict]:
     """Reciprocal Rank Fusion of dense and BM25 result lists. Hits are keyed
     by (text, metadata) identity since dense hits carry no chroma id."""
 
@@ -179,7 +203,10 @@ def query_user_documents_hybrid(
 
 
 def query_frameworks_hybrid(
-    query: str, top_k: int, candidate_multiplier: int = 4, framework: Optional[str] = None
+    query: str,
+    top_k: int,
+    candidate_multiplier: int = 4,
+    framework: Optional[str] = None,
 ) -> List[Dict]:
     """Hybrid retrieval against the framework collection; optional framework
     filter applies to both the dense where clause and the BM25 predicate."""
@@ -206,7 +233,11 @@ def _flatten(result: Dict) -> List[Dict]:
     out = []
     docs = result.get("documents", [[]])[0]
     metas = result.get("metadatas", [[]])[0]
-    dists = result.get("distances", [[]])[0] if result.get("distances") else [None] * len(docs)
+    dists = (
+        result.get("distances", [[]])[0]
+        if result.get("distances")
+        else [None] * len(docs)
+    )
     for doc, meta, dist in zip(docs, metas, dists):
         out.append({"text": doc, "metadata": meta, "distance": dist})
     return out

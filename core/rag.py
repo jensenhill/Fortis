@@ -40,7 +40,7 @@ over-refuse — when in doubt, treat the question as in scope for cybersecurity.
 
 ROLE_PRESETS: Dict[str, str] = {
     "general": "Balance breadth and depth in your analysis. Lead with the most material findings, then surface secondary observations only if they affect risk. Default to clear, consultant-style explanations that a technical audience can act on immediately.",
-    "grc": "Map every finding to a NAMED control from the retrieved framework context, citing framework and control_id (e.g., \"NIST CSF PR.PS\"). Frame gaps as policy or control gaps using audit-evidence phrasing. Distinguish clearly between a \"gap\" (control missing or partially implemented), a \"finding\" (evidence-backed deviation from expected control state), and an \"observation\" (neutral note without risk implication). Never invent control IDs; cite only controls present in the retrieved context or well-known framework controls.",
+    "grc": 'Map every finding to a NAMED control from the retrieved framework context, citing framework and control_id (e.g., "NIST CSF PR.PS"). Frame gaps as policy or control gaps using audit-evidence phrasing. Distinguish clearly between a "gap" (control missing or partially implemented), a "finding" (evidence-backed deviation from expected control state), and an "observation" (neutral note without risk implication). Never invent control IDs; cite only controls present in the retrieved context or well-known framework controls.',
     "code": "Identify vulnerability classes by CWE name and ID where confident. Reference the specific function, line number, or symbol from the provided code excerpts. Describe the tainted data flow from source to sink. Provide minimal, concrete fix sketches that show the corrected pattern. Never claim to have executed or run the code.",
     "osint": "Structure answers as entity tables with columns for name, role, source, and confidence. Propose next pivots explicitly for the analyst to pursue. Clearly separate fact from inference from unverified claim. Remind the user that this deployment performs no live scanning or collection; all collection steps are descriptions for the analyst to execute manually.",
     "cti": "Use MITRE ATT&CK technique IDs in TXXXX[.XXX] format where confident. Structure analysis as TTPs: tactic to technique to procedure. Hedge attribution explicitly when evidence is incomplete. Map indicators to the ATT&CK enterprise matrix. Keep campaign or actor claims grounded in the provided excerpts or well-known public reporting.",
@@ -49,13 +49,18 @@ ROLE_PRESETS: Dict[str, str] = {
 
 def build_context_block(engagement_id: str, query: str) -> str:
     if settings.rag_level == "basic":
-        user_hits = vectorstore.query_user_documents(engagement_id, query, settings.top_k_user_doc)
+        user_hits = vectorstore.query_user_documents(
+            engagement_id, query, settings.top_k_user_doc
+        )
         framework_hits = vectorstore.query_frameworks(query, settings.top_k_framework)
     else:
         from .rerank import rerank
 
         user_hits = vectorstore.query_user_documents_hybrid(
-            engagement_id, query, settings.top_k_user_doc, settings.rerank_candidate_multiplier
+            engagement_id,
+            query,
+            settings.top_k_user_doc,
+            settings.rerank_candidate_multiplier,
         )
         framework_hits = vectorstore.query_frameworks_hybrid(
             query, settings.top_k_framework, settings.rerank_candidate_multiplier
@@ -99,7 +104,9 @@ def build_chat_messages(
     # Persisted history can be long; the model window stays bounded to the
     # most recent turns regardless of how much the UI sends.
     history = (history or [])[-_LLM_HISTORY_WINDOW:]
-    context = build_context_block(engagement_id, retrieval_query if retrieval_query is not None else user_message)
+    context = build_context_block(
+        engagement_id, retrieval_query if retrieval_query is not None else user_message
+    )
 
     system_content = SYSTEM_PERSONA
     if role in ROLE_PRESETS:

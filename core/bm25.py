@@ -8,6 +8,7 @@ rebuilt on the next search. Pure Python, no model, no network — cheap on
 low-end hardware and fully meaningful even with the hash-stub embedding
 backend used in offline tests.
 """
+
 import re
 import threading
 from collections import OrderedDict
@@ -70,7 +71,9 @@ def _ensure_index(collection: str, scope: str, getter) -> dict:
     return state
 
 
-def search(collection: str, scope: str, getter, query: str, top_k: int, where_pred=None) -> list:
+def search(
+    collection: str, scope: str, getter, query: str, top_k: int, where_pred=None
+) -> list:
     """Scores the indexed corpus for query and returns hits shaped like
     vectorstore._flatten output: {"text", "metadata", "distance"}. The cache
     is keyed by (collection, scope) so indices never bleed across engagements;

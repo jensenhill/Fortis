@@ -8,6 +8,7 @@ Slash-command compatibility: the chat UI only treats "/report" as a report
 request, so the UI-side detector (looksLikeReportRequest) must stay aligned
 with detect_report_request below.
 """
+
 import os
 import re
 import uuid
@@ -55,7 +56,10 @@ def render_to_report_dir(report, fmt: str, engagement_id: str) -> str:
     if renderer is None:
         raise ValueError(f"format must be one of {sorted(_RENDERERS)}")
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    base = _FILE_BASE_RE.sub("-", (engagement_id or "report").lower())[:40].strip("-") or "report"
+    base = (
+        _FILE_BASE_RE.sub("-", (engagement_id or "report").lower())[:40].strip("-")
+        or "report"
+    )
     filename = f"{base}_{stamp}_{uuid.uuid4().hex[:6]}.{fmt}"
     output_path = os.path.join(settings.report_dir, filename)
     renderer(report, output_path)
@@ -86,6 +90,7 @@ def chat_stub_gate_reply() -> str:
 def is_stub_backend() -> bool:
     try:
         import engine
+
         return engine.get_backend() == "stub" or (
             engine.get_backend() == "auto" and engine._resolve() == "stub"
         )

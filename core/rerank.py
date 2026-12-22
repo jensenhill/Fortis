@@ -13,6 +13,7 @@ Device: the cross-encoder runs on CUDA when engine.hardware reports a
 usable NVIDIA GPU; a CUDA failure at load or predict permanently downgrades
 the process to CPU.
 """
+
 import logging
 from functools import lru_cache
 

@@ -4,6 +4,7 @@ Chat turns must survive app restarts and engagement switches: every /chat and
 /chat/stream exchange is stored in SQLite and restorable via /chat/history.
 This file pins that contract.
 """
+
 import io
 import json
 
@@ -19,21 +20,29 @@ def stub_llm(monkeypatch):
         if "ONE batch of excerpts" in system_content:
             return json.dumps({"key_points": [], "findings": []})
         if json_mode:
-            return json.dumps({
-                "title": "Stub Security Assessment",
-                "client_context": "Stub context",
-                "scope": "Stub scope",
-                "executive_summary": "Stub finding: verify with a real model",
-                "findings": [{
-                    "title": "Stub finding", "severity": "Medium",
-                    "description": "Stub", "evidence": "stub",
-                    "source_file": None, "framework": "NIST_CSF",
-                    "control_id": "PR.PS", "remediation": "Re-run with a real model.",
-                }],
-                "overall_risk_rating": "Medium",
-                "recommendations_summary": ["Load a real model and re-run."],
-                "diagram": None,
-            })
+            return json.dumps(
+                {
+                    "title": "Stub Security Assessment",
+                    "client_context": "Stub context",
+                    "scope": "Stub scope",
+                    "executive_summary": "Stub finding: verify with a real model",
+                    "findings": [
+                        {
+                            "title": "Stub finding",
+                            "severity": "Medium",
+                            "description": "Stub",
+                            "evidence": "stub",
+                            "source_file": None,
+                            "framework": "NIST_CSF",
+                            "control_id": "PR.PS",
+                            "remediation": "Re-run with a real model.",
+                        }
+                    ],
+                    "overall_risk_rating": "Medium",
+                    "recommendations_summary": ["Load a real model and re-run."],
+                    "diagram": None,
+                }
+            )
         return "This is a stub conversational reply from Fortis."
 
     async def fake_chat_stream(messages, temperature=0.2):
@@ -63,10 +72,14 @@ def _make_engagement(client: TestClient, client_name: str, name: str) -> dict:
 
 
 def _chat(client: TestClient, eng_id: str, message: str, history=None):
-    return client.post("/chat", json={"engagement_id": eng_id, "message": message, "history": history or []})
+    return client.post(
+        "/chat",
+        json={"engagement_id": eng_id, "message": message, "history": history or []},
+    )
 
 
 # ---- persistence of turns -----------------------------------------------------
+
 
 def test_chat_turn_is_persisted_and_restorable(client):
     eng = _make_engagement(client, "Hist Co", "Persist")
@@ -87,14 +100,19 @@ def test_chat_turn_is_persisted_and_restorable(client):
 
 def test_stream_turn_is_persisted(client):
     eng = _make_engagement(client, "Hist Co", "Stream Persist")
-    resp = client.post("/chat/stream", json={"engagement_id": eng["id"], "message": "what risks?"})
+    resp = client.post(
+        "/chat/stream", json={"engagement_id": eng["id"], "message": "what risks?"}
+    )
     assert resp.status_code == 200
     assert len(resp.text) > 0
 
     hist = client.get(f"/chat/history/{eng['id']}")
     turns = hist.json()["turns"]
     assert [t["role"] for t in turns] == ["user", "assistant"]
-    assert "".join(t["content"] for t in turns if t["role"] == "assistant").strip() == resp.text.strip()
+    assert (
+        "".join(t["content"] for t in turns if t["role"] == "assistant").strip()
+        == resp.text.strip()
+    )
 
 
 def test_history_is_scoped_per_engagement(client):
@@ -113,12 +131,16 @@ def test_report_turns_are_persisted_too(client, monkeypatch, fake_model):
     monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Hist Co", "Report Turn")
     import io as _io
+
     client.post(
         "/upload",
         files={"file": ("doc.txt", _io.BytesIO(b"password=hunter2\n"), "text/plain")},
         data={"engagement_id": eng["id"]},
     )
-    resp = client.post("/chat/stream", json={"engagement_id": eng["id"], "message": "generate a report"})
+    resp = client.post(
+        "/chat/stream",
+        json={"engagement_id": eng["id"], "message": "generate a report"},
+    )
     assert resp.status_code == 200
     assert "Security report generated" in resp.text
 
@@ -128,6 +150,7 @@ def test_report_turns_are_persisted_too(client, monkeypatch, fake_model):
 
 
 # ---- cap and ordering ----------------------------------------------------------
+
 
 def test_history_capped_at_newest_messages(client, monkeypatch):
     """The cap counts stored messages (rows), not turn pairs: cap=4 keeps the
@@ -167,9 +190,14 @@ def test_history_order_is_oldest_first(client):
 
 # ---- adversarial input round-trips ----------------------------------------------
 
+
 def test_unicode_and_surrogates_round_trip(client):
     eng = _make_engagement(client, "Hist Co", "Unicode")
-    for msg in ("what about 🔥🛡️ risks?", "请分析这个防火墙配置的风险", "mixed 中文 accenté ß"):
+    for msg in (
+        "what about 🔥🛡️ risks?",
+        "请分析这个防火墙配置的风险",
+        "mixed 中文 accenté ß",
+    ):
         assert _chat(client, eng["id"], msg).status_code == 200
     turns = client.get(f"/chat/history/{eng['id']}").json()["turns"]
     user_msgs = [t["content"] for t in turns if t["role"] == "user"]
@@ -178,6 +206,7 @@ def test_unicode_and_surrogates_round_trip(client):
 
 
 # ---- clearing --------------------------------------------------------------------
+
 
 def test_clear_history_requires_confirm(client):
     eng = _make_engagement(client, "Hist Co", "Clear Guard")
@@ -196,10 +225,14 @@ def test_clear_then_chat_again(client):
     assert client.delete(f"/chat/history/{eng['id']}?confirm=true").status_code == 200
     _chat(client, eng["id"], "after clear")
     turns = client.get(f"/chat/history/{eng['id']}").json()["turns"]
-    assert [t["content"] for t in turns] == ["after clear", "This is a stub conversational reply from Fortis."]
+    assert [t["content"] for t in turns] == [
+        "after clear",
+        "This is a stub conversational reply from Fortis.",
+    ]
 
 
 # ---- engagement deletion cascades -------------------------------------------------
+
 
 def test_deleting_engagement_removes_history(client):
     eng = _make_engagement(client, "Hist Co", "Delete Cascade")
@@ -210,6 +243,7 @@ def test_deleting_engagement_removes_history(client):
 
 
 # ---- history endpoint edge cases ---------------------------------------------------
+
 
 def test_history_of_unknown_engagement_404(client):
     assert client.get("/chat/history/nonexistent").status_code == 404
@@ -231,6 +265,7 @@ def test_invalid_limit_is_clamped(client):
 
 
 # ---- LLM context window still capped at 16 ---------------------------------------
+
 
 def test_llm_context_window_unchanged_by_persistence(client):
     """The persisted store is the archive; the model context stays bounded by

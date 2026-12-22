@@ -10,12 +10,14 @@ module is faked in sys.modules (real package imported or not) and
 engine.hardware.can_use_cuda is monkeypatched (see conftest.py for the
 offline environment).
 """
+
 import sys
 import types
 
 import pytest
 
 from core import embeddings, rerank
+
 
 @pytest.fixture(autouse=True)
 def _fresh_device_state(monkeypatch):
@@ -180,9 +182,7 @@ def test_rerank_cuda_selected_when_available(fake_st, monkeypatch):
     assert len(ranked) == 2
 
 
-def test_rerank_cuda_load_failure_falls_back_to_cpu_and_remembers(
-    fake_st, monkeypatch
-):
+def test_rerank_cuda_load_failure_falls_back_to_cpu_and_remembers(fake_st, monkeypatch):
     monkeypatch.setattr(rerank, "is_available", lambda: True)
     _cuda(monkeypatch, True)
     attempts = []
@@ -224,9 +224,13 @@ def test_rerank_cuda_predict_failure_demotes_to_cpu(fake_st, monkeypatch):
     assert rerank.rerank("q", hits, 2) == hits[:2]
     assert rerank._resolved_device == "cpu"
     assert rerank._cuda_broken is True
-    assert rerank._RERANK_FAILURES == 1, "predict failure still counts against the retry budget"
+    assert rerank._RERANK_FAILURES == 1, (
+        "predict failure still counts against the retry budget"
+    )
 
-    fake_st.CrossEncoder = _ctor_recording(attempts, lambda device: _StubEncoder(device))
+    fake_st.CrossEncoder = _ctor_recording(
+        attempts, lambda device: _StubEncoder(device)
+    )
     rerank.rerank("q", hits, 2)
     assert attempts[-1] == "cpu", "rebuild after predict failure uses cpu"
 

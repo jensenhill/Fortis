@@ -9,7 +9,9 @@ class Finding(BaseModel):
     title: str
     severity: SeverityLevel
     description: str
-    evidence: str = Field(description="Quoted or paraphrased evidence from the source document")
+    evidence: str = Field(
+        description="Quoted or paraphrased evidence from the source document"
+    )
     source_file: Optional[str] = None
     framework: Optional[FrameworkName] = None
     control_id: Optional[str] = None
@@ -18,13 +20,19 @@ class Finding(BaseModel):
 
 class SecurityReport(BaseModel):
     title: str
-    client_context: str = Field(description="One-paragraph summary of what was reviewed")
+    client_context: str = Field(
+        description="One-paragraph summary of what was reviewed"
+    )
     scope: str
     executive_summary: str
     findings: List[Finding]
     overall_risk_rating: SeverityLevel
     recommendations_summary: List[str]
-    diagram: Optional[str] = Field(default=None, description="Optional mermaid flowchart source describing the client architecture or data flow")
+    diagram: Optional[str] = Field(
+        default=None,
+        description="Optional mermaid flowchart source describing the client architecture or data flow",
+    )
+
 
 SEVERITY_ORDER = ["Critical", "High", "Medium", "Low", "Informational"]
 

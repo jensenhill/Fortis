@@ -36,14 +36,21 @@ async def upload_file(
     engagement_id: str = Form(...),
 ):
     if not store.get_engagement(engagement_id):
-        raise HTTPException(404, f"Engagement '{store.clean(engagement_id)}' not found. Create or select one first.")
+        raise HTTPException(
+            404,
+            f"Engagement '{store.clean(engagement_id)}' not found. Create or select one first.",
+        )
 
     contents = await file.read()
     size_mb = len(contents) / (1024 * 1024)
     if size_mb > MAX_FILE_SIZE_MB:
-        raise HTTPException(413, f"File exceeds {MAX_FILE_SIZE_MB}MB limit ({size_mb:.1f}MB).")
+        raise HTTPException(
+            413, f"File exceeds {MAX_FILE_SIZE_MB}MB limit ({size_mb:.1f}MB)."
+        )
 
-    safe_name = f"{uuid.uuid4().hex[:8]}_{_safe_disk_filename(_clean_filename(file.filename))}"
+    safe_name = (
+        f"{uuid.uuid4().hex[:8]}_{_safe_disk_filename(_clean_filename(file.filename))}"
+    )
     save_path = os.path.join(settings.upload_dir, safe_name)
     with open(save_path, "wb") as f:
         f.write(contents)
@@ -72,7 +79,10 @@ async def upload_file(
 
 @router.get("/engagement/{engagement_id}/files")
 async def engagement_files(engagement_id: str):
-    return {"engagement_id": engagement_id, "files": vectorstore.list_engagement_files(engagement_id)}
+    return {
+        "engagement_id": engagement_id,
+        "files": vectorstore.list_engagement_files(engagement_id),
+    }
 
 
 @router.delete("/engagement/{engagement_id}")

@@ -4,6 +4,7 @@ Report analysis can issue many sequential LLM calls (map-reduce), which on
 CPU-only machines takes minutes. This module lets the analysis pipeline
 publish where it is so the UI can poll instead of appearing hung.
 """
+
 import threading
 from typing import Dict
 
@@ -41,14 +42,23 @@ def update(done: int, detail: str = "", stage: str = "") -> None:
 
 def advance(detail: str = "") -> None:
     with _LOCK:
-        _STATE["done"] = min(_STATE["total"], _STATE["done"] + 1) if _STATE["total"] else _STATE["done"]
+        _STATE["done"] = (
+            min(_STATE["total"], _STATE["done"] + 1)
+            if _STATE["total"]
+            else _STATE["done"]
+        )
         if detail:
             _STATE["detail"] = detail
 
 
 def finish(detail: str = "") -> None:
     with _LOCK:
-        _STATE.update(active=False, done=_STATE["total"], stage="idle", detail=detail or _STATE["detail"])
+        _STATE.update(
+            active=False,
+            done=_STATE["total"],
+            stage="idle",
+            detail=detail or _STATE["detail"],
+        )
 
 
 def fail(detail: str = "") -> None:

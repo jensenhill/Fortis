@@ -5,6 +5,7 @@ Detects when a user's chat message asks for a diagram or a table, supplies
 the format instructions injected into the prompt for that intent, and
 validates the model's reply so the caller can decide on a repair retry.
 """
+
 import re
 from typing import Dict, List, Optional
 
@@ -17,8 +18,18 @@ _MERMAID_ALLOWED = re.compile(
 )
 
 _MERMAID_FORBIDDEN = (
-    "@{", "```", "javascript:", "onerror", "onload", "onclick",
-    "onmouseover", "onfocus", "<svg", "<img", "<script", "<iframe",
+    "@{",
+    "```",
+    "javascript:",
+    "onerror",
+    "onload",
+    "onclick",
+    "onmouseover",
+    "onfocus",
+    "<svg",
+    "<img",
+    "<script",
+    "<iframe",
 )
 
 _DIAGRAM_WORDS = (
@@ -58,21 +69,21 @@ FORMAT_INSTRUCTIONS: Dict[str, str] = {
         "- First line must be exactly `flowchart TD`, `flowchart LR` or "
         "`sequenceDiagram`.\n"
         "- Keep node labels short; wrap labels that contain spaces or special "
-        "characters in double quotes, e.g. FW[\"Perimeter Firewall\"].\n"
+        'characters in double quotes, e.g. FW["Perimeter Firewall"].\n'
         "- Edges: `-->` for flow, `-.->` for trust/data boundaries, and "
         "`-->|label|` for a short edge label.\n"
-        "- Group zones with `subgraph Name[\"Zone label\"]` ... `end`.\n"
+        '- Group zones with `subgraph Name["Zone label"]` ... `end`.\n'
         "- Never use the newer shape syntax like A@{ shape: cyl }, icons, images, "
         "or backtick markdown inside labels.\n"
         "- Keep the diagram under about 15 nodes.\n"
         "Example network topology:\n"
         "```mermaid\n"
         "flowchart LR\n"
-        "    Internet[\"Internet\"] --> FW[\"Perimeter Firewall\"]\n"
-        "    FW --> Web[\"Web Server\"]\n"
-        "    FW --> Admin[\"Admin Workstation\"]\n"
-        "    Web --> DB[(\"Customer Database\")]\n"
-        "    DB -.->|encrypted backups| Backup[\"Backup Storage\"]\n"
+        '    Internet["Internet"] --> FW["Perimeter Firewall"]\n'
+        '    FW --> Web["Web Server"]\n'
+        '    FW --> Admin["Admin Workstation"]\n'
+        '    Web --> DB[("Customer Database")]\n'
+        '    DB -.->|encrypted backups| Backup["Backup Storage"]\n'
         "```\n"
         "If the request is not about structure, flow or architecture, answer "
         "normally without a diagram block."
@@ -155,7 +166,9 @@ def is_valid_gfm_table(reply: str) -> bool:
             block = lines[i:j]
             if len(block) >= 3 and _TABLE_SEP_RE.match(block[1]):
                 cols = _split_row(block[0])
-                if len(cols) >= 2 and all(len(_split_row(r)) == len(cols) for r in block[2:]):
+                if len(cols) >= 2 and all(
+                    len(_split_row(r)) == len(cols) for r in block[2:]
+                ):
                     best = max(best, len(block))
             i = j
         else:

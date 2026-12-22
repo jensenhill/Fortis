@@ -6,6 +6,7 @@ management, report saving), and the static chat UI itself.
 Run headless with:  python -m server.app --port 8757
 (the desktop launcher in desktop/app.py imports create_server instead).
 """
+
 import argparse
 import os
 import urllib.parse
@@ -36,6 +37,7 @@ api = APIRouter(prefix="/api")
 
 # ---- UI helpers --------------------------------------------------------------
 
+
 class CommandRequest(BaseModel):
     text: str
 
@@ -45,11 +47,15 @@ async def command(req: CommandRequest):
     """Slash-command passthrough from the UI (also usable headless)."""
     reply = orch.handle_command(req.text)
     if reply is None:
-        raise HTTPException(400, "Not a recognized command. Try /engagements, /new-engagement, /use, /whoami, /close-engagement.")
+        raise HTTPException(
+            400,
+            "Not a recognized command. Try /engagements, /new-engagement, /use, /whoami, /close-engagement.",
+        )
     return {"text": reply}
 
 
 # ---- model management ---------------------------------------------------------
+
 
 @api.get("/model/status")
 async def model_status():
@@ -104,6 +110,7 @@ async def model_download_progress():
 @api.get("/report/progress")
 async def report_progress():
     from core import progress
+
     return progress.snapshot()
 
 
@@ -118,7 +125,9 @@ async def model_select(req: SelectRequest):
         for m in model_manager.list_local_models():
             name_lower = m["name"].lower()
             if req.tier in model_manager.TIERS:
-                match_patterns = model_manager.TIERS[req.tier].get("match", [f"-{req.tier}-", f"-{req.tier}."])
+                match_patterns = model_manager.TIERS[req.tier].get(
+                    "match", [f"-{req.tier}-", f"-{req.tier}."]
+                )
                 if any(p in name_lower for p in match_patterns):
                     req.path = m["path"]
                     break
@@ -141,6 +150,7 @@ async def model_select(req: SelectRequest):
 
 
 # ---- reports -------------------------------------------------------------------
+
 
 @api.post("/report/save")
 async def report_save(req: dict):
@@ -218,6 +228,7 @@ async def index():
 
 def create_server(host: str = "127.0.0.1", port: int = PORT):
     import uvicorn
+
     config = uvicorn.Config(app, host=host, port=port, log_level="warning")
     return uvicorn.Server(config)
 
@@ -229,6 +240,7 @@ def main():
     args = parser.parse_args()
 
     import uvicorn
+
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 

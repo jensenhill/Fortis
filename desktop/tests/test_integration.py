@@ -9,6 +9,7 @@ scoping, map-reduce triggering, and file rendering -- not model output
 quality. Model quality can only be judged against a real GPU + Ollama setup,
 which this sandbox does not have; see README for the live smoke-test steps.
 """
+
 import asyncio
 import io
 import json
@@ -39,7 +40,10 @@ FAKE_REPORT = {
         }
     ],
     "overall_risk_rating": "High",
-    "recommendations_summary": ["Rotate exposed credentials", "Adopt a secrets manager"],
+    "recommendations_summary": [
+        "Rotate exposed credentials",
+        "Adopt a secrets manager",
+    ],
     "diagram": None,
 }
 
@@ -105,19 +109,30 @@ def server_client():
 
 # ---- Health -----------------------------------------------------------
 
+
 def test_health(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     data = resp.json()
     assert "frameworks_loaded" in data
     assert set(data["frameworks_loaded"]) == {
-        "NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS", "MITRE_ATTACK",
-        "CIS_BENCHMARKS", "ISO_27001", "PCI_DSS", "SOC_2", "GDPR",
-        "HIPAA", "NIST_800-53", "CWE_TOP25",
+        "NIST_CSF",
+        "OWASP_TOP10",
+        "CIS_CONTROLS",
+        "MITRE_ATTACK",
+        "CIS_BENCHMARKS",
+        "ISO_27001",
+        "PCI_DSS",
+        "SOC_2",
+        "GDPR",
+        "HIPAA",
+        "NIST_800-53",
+        "CWE_TOP25",
     }
 
 
 # ---- Clients & engagements, human-readable IDs -----------------------
+
 
 def test_create_engagement_has_readable_slug(client):
     resp = client.post(
@@ -137,14 +152,21 @@ def test_create_engagement_has_readable_slug(client):
 
 
 def test_create_engagement_idempotent(client):
-    r1 = client.post("/engagements", json={"client_name": "Beta LLC", "engagement_name": "Pentest Prep"})
-    r2 = client.post("/engagements", json={"client_name": "Beta LLC", "engagement_name": "Pentest Prep"})
+    r1 = client.post(
+        "/engagements",
+        json={"client_name": "Beta LLC", "engagement_name": "Pentest Prep"},
+    )
+    r2 = client.post(
+        "/engagements",
+        json={"client_name": "Beta LLC", "engagement_name": "Pentest Prep"},
+    )
     assert r1.json()["id"] == r2.json()["id"]
 
 
 def test_active_engagement_persists_per_user(client):
     eng = client.post(
-        "/engagements", json={"client_name": "Gamma Inc", "engagement_name": "Firewall Audit"}
+        "/engagements",
+        json={"client_name": "Gamma Inc", "engagement_name": "Firewall Audit"},
     ).json()
 
     set_resp = client.post(
@@ -163,16 +185,21 @@ def test_active_engagement_persists_per_user(client):
 
 def test_activate_nonexistent_engagement_404s(client):
     resp = client.post(
-        "/engagements/active", json={"user_id": "user-1", "engagement_id": "does-not-exist"}
+        "/engagements/active",
+        json={"user_id": "user-1", "engagement_id": "does-not-exist"},
     )
     assert resp.status_code == 404
 
 
 # ---- Upload -------------------------------------------------------------
 
-def _make_engagement(client, client_name="Upload Test Co", engagement_name="Upload Flow"):
+
+def _make_engagement(
+    client, client_name="Upload Test Co", engagement_name="Upload Flow"
+):
     return client.post(
-        "/engagements", json={"client_name": client_name, "engagement_name": engagement_name}
+        "/engagements",
+        json={"client_name": client_name, "engagement_name": engagement_name},
     ).json()
 
 
@@ -203,6 +230,7 @@ def test_upload_and_list_files(client):
 
 # ---- Chat ---------------------------------------------------------------
 
+
 def test_chat_requires_valid_engagement(client):
     resp = client.post(
         "/chat", json={"engagement_id": "nonexistent", "message": "hello"}
@@ -222,11 +250,15 @@ def test_chat_returns_stub_reply(client, call_log):
 
 # ---- Report generation: flat path (small doc) ----------------------------
 
-@pytest.mark.parametrize("fmt,magic_check", [
-    ("docx", lambda b: b[:2] == b"PK"),   # docx is a zip container
-    ("pptx", lambda b: b[:2] == b"PK"),   # pptx is also a zip container
-    ("pdf", lambda b: b[:4] == b"%PDF"),
-])
+
+@pytest.mark.parametrize(
+    "fmt,magic_check",
+    [
+        ("docx", lambda b: b[:2] == b"PK"),  # docx is a zip container
+        ("pptx", lambda b: b[:2] == b"PK"),  # pptx is also a zip container
+        ("pdf", lambda b: b[:4] == b"%PDF"),
+    ],
+)
 def test_report_generation_flat_path(client, call_log, fmt, magic_check):
     eng = _make_engagement(client, f"Report Co {fmt}", "Flat Report")
     client.post(
@@ -237,7 +269,12 @@ def test_report_generation_flat_path(client, call_log, fmt, magic_check):
 
     resp = client.post(
         "/report/generate",
-        json={"engagement_id": eng["id"], "format": fmt, "focus_instructions": "", "allow_stub": True},
+        json={
+            "engagement_id": eng["id"],
+            "format": fmt,
+            "focus_instructions": "",
+            "allow_stub": True,
+        },
     )
     assert resp.status_code == 200
     data = resp.json()
@@ -255,12 +292,14 @@ def test_report_generation_flat_path(client, call_log, fmt, magic_check):
 def test_report_generation_requires_uploaded_documents(client):
     eng = _make_engagement(client, "Empty Co", "No Docs")
     resp = client.post(
-        "/report/generate", json={"engagement_id": eng["id"], "format": "docx", "allow_stub": True}
+        "/report/generate",
+        json={"engagement_id": eng["id"], "format": "docx", "allow_stub": True},
     )
     assert resp.status_code == 400
 
 
 # ---- Report generation: map-reduce path (large doc) -----------------------
+
 
 def test_report_generation_triggers_map_reduce_for_large_doc(client, call_log):
     eng = _make_engagement(client, "Big Co", "Map Reduce Test")
@@ -275,7 +314,8 @@ def test_report_generation_triggers_map_reduce_for_large_doc(client, call_log):
     )
 
     resp = client.post(
-        "/report/generate", json={"engagement_id": eng["id"], "format": "docx", "allow_stub": True}
+        "/report/generate",
+        json={"engagement_id": eng["id"], "format": "docx", "allow_stub": True},
     )
     assert resp.status_code == 200
 
@@ -288,6 +328,7 @@ def test_report_generation_triggers_map_reduce_for_large_doc(client, call_log):
 
 
 # ---- Slash commands via /api/command ------------------------------------
+
 
 def test_api_command_unknown_command(server_client):
     resp = server_client.post("/api/command", json={"text": "/unknown-command"})
@@ -302,13 +343,17 @@ def test_api_command_use_empty_id(server_client):
 
 
 def test_api_command_use_nonexistent_id(server_client):
-    resp = server_client.post("/api/command", json={"text": "/use nonexistent-engagement"})
+    resp = server_client.post(
+        "/api/command", json={"text": "/use nonexistent-engagement"}
+    )
     assert resp.status_code == 200
     assert "No engagement with ID" in resp.json()["text"]
 
 
 def test_api_command_new_engagement_missing_separator(server_client):
-    resp = server_client.post("/api/command", json={"text": "/new-engagement Acme Corp"})
+    resp = server_client.post(
+        "/api/command", json={"text": "/new-engagement Acme Corp"}
+    )
     assert resp.status_code == 200
     assert "Usage:" in resp.json()["text"]
 
@@ -327,24 +372,27 @@ def test_api_command_close_engagement_no_active(server_client):
 
 # ---- Engagement lifecycle: close, delete, status update -----------------
 
+
 def test_update_engagement_status_to_closed(client):
     eng = client.post(
-        "/engagements", json={"client_name": "Close Test Co", "engagement_name": "To Close"}
+        "/engagements",
+        json={"client_name": "Close Test Co", "engagement_name": "To Close"},
     ).json()
-    
+
     resp = client.patch(f"/engagements/{eng['id']}/status", json={"status": "closed"})
     assert resp.status_code == 200
     assert resp.json()["status"] == "closed"
-    
+
     detail = client.get(f"/engagements/{eng['id']}").json()
     assert detail["status"] == "closed"
 
 
 def test_update_engagement_status_invalid_value(client):
     eng = client.post(
-        "/engagements", json={"client_name": "Invalid Status Co", "engagement_name": "Test"}
+        "/engagements",
+        json={"client_name": "Invalid Status Co", "engagement_name": "Test"},
     ).json()
-    
+
     resp = client.patch(f"/engagements/{eng['id']}/status", json={"status": "invalid"})
     assert resp.status_code == 400
     assert "status must be" in resp.json()["detail"]
@@ -352,37 +400,44 @@ def test_update_engagement_status_invalid_value(client):
 
 def test_delete_engagement(client):
     eng = client.post(
-        "/engagements", json={"client_name": "Delete Co", "engagement_name": "To Delete"}
+        "/engagements",
+        json={"client_name": "Delete Co", "engagement_name": "To Delete"},
     ).json()
-    
+
     resp = client.delete(f"/engagements/{eng['id']}")
     assert resp.status_code == 200
-    
+
     get_resp = client.get(f"/engagements/{eng['id']}")
     assert get_resp.status_code == 404
 
 
 def test_clear_active_engagement(client):
     eng = client.post(
-        "/engagements", json={"client_name": "Clear Active Co", "engagement_name": "Test"}
+        "/engagements",
+        json={"client_name": "Clear Active Co", "engagement_name": "Test"},
     ).json()
-    client.post("/engagements/active", json={"user_id": "user-99", "engagement_id": eng["id"]})
-    
+    client.post(
+        "/engagements/active", json={"user_id": "user-99", "engagement_id": eng["id"]}
+    )
+
     resp = client.delete("/engagements/active/user-99")
     assert resp.status_code == 200
-    
+
     get_resp = client.get("/engagements/active/user-99")
     assert get_resp.status_code == 404
 
 
 # ---- Upload rejection paths ---------------------------------------------
 
+
 def test_upload_file_too_large(client):
     eng = _make_engagement(client, "Large File Co", "Size Test")
     large_content = b"x" * (41 * 1024 * 1024)  # 41 MB
     resp = client.post(
         "/upload",
-        files={"file": ("large.bin", io.BytesIO(large_content), "application/octet-stream")},
+        files={
+            "file": ("large.bin", io.BytesIO(large_content), "application/octet-stream")
+        },
         data={"engagement_id": eng["id"]},
     )
     assert resp.status_code == 413
@@ -412,6 +467,7 @@ def test_upload_whitespace_only_file(client):
 
 # ---- Chat stream endpoint -----------------------------------------------
 
+
 def test_chat_stream_requires_valid_engagement(client):
     resp = client.post(
         "/chat/stream", json={"engagement_id": "nonexistent", "message": "hello"}
@@ -432,6 +488,7 @@ def test_chat_stream_returns_text_plain(client):
 
 # ---- Report generation edge cases ---------------------------------------
 
+
 def test_report_generation_invalid_format(client, monkeypatch, fake_model):
     monkeypatch.setattr(ri, "is_stub_backend", lambda: False)
     eng = _make_engagement(client, "Invalid Format Co", "Bad Format Test")
@@ -440,7 +497,7 @@ def test_report_generation_invalid_format(client, monkeypatch, fake_model):
         files={"file": ("config.txt", io.BytesIO(b"password=hunter2\n"), "text/plain")},
         data={"engagement_id": eng["id"]},
     )
-    
+
     resp = client.post(
         "/report/generate", json={"engagement_id": eng["id"], "format": "xlsx"}
     )
@@ -464,11 +521,12 @@ def test_report_download_not_found(client):
 
 # ---- Zero findings report rendering -------------------------------------
 
+
 def test_report_with_zero_findings_renders(client, monkeypatch):
     """Tests that a report with no findings still renders correctly with
     the 'No findings were identified' message."""
     import json as _json
-    
+
     zero_findings_report = {
         "title": "Clean Security Assessment",
         "client_context": "All systems appear secure.",
@@ -478,7 +536,7 @@ def test_report_with_zero_findings_renders(client, monkeypatch):
         "overall_risk_rating": "Low",
         "recommendations_summary": ["Continue monitoring"],
     }
-    
+
     async def fake_chat_zero(messages, temperature=0.2, json_mode=False):
         system_content = messages[0]["content"] if messages else ""
         if "ONE batch of excerpts" in system_content:
@@ -488,23 +546,24 @@ def test_report_with_zero_findings_renders(client, monkeypatch):
         if json_mode:
             return _json.dumps(zero_findings_report)
         return "Clean systems."
-    
+
     monkeypatch.setattr("core.analysis.chat", fake_chat_zero)
     monkeypatch.setattr("core.routers.chat.chat", fake_chat_zero)
-    
+
     eng = _make_engagement(client, "Clean Co", "Zero Findings Test")
     client.post(
         "/upload",
         files={"file": ("clean.txt", io.BytesIO(b"all_secure=true\n"), "text/plain")},
         data={"engagement_id": eng["id"]},
     )
-    
+
     resp = client.post(
-        "/report/generate", json={"engagement_id": eng["id"], "format": "docx", "allow_stub": True}
+        "/report/generate",
+        json={"engagement_id": eng["id"], "format": "docx", "allow_stub": True},
     )
     assert resp.status_code == 200
     assert resp.json()["findings_count"] == 0
-    
+
     download = client.get(resp.json()["download_url"])
     assert download.status_code == 200
     assert download.content[:2] == b"PK"  # valid docx
@@ -512,18 +571,19 @@ def test_report_with_zero_findings_renders(client, monkeypatch):
 
 # ---- Stub backend chat_stream parity ------------------------------------
 
+
 def test_stub_backend_chat_stream_yields_tokens():
     """Verifies the stub backend's chat_stream yields tokens like the real backend."""
     import asyncio
     from engine.stub_backend import chat_stream
-    
+
     async def run():
         tokens = []
         messages = [{"role": "user", "content": "test"}]
         async for token in chat_stream(messages):
             tokens.append(token)
         return "".join(tokens)
-    
+
     result = asyncio.run(run())
     assert "stub" in result.lower()
     assert len(result) > 0
@@ -531,8 +591,10 @@ def test_stub_backend_chat_stream_yields_tokens():
 
 # ---- Hardware tier suggestion -------------------------------------------
 
+
 def test_hardware_tier_suggestion_high_vram():
     from engine.hardware import Hardware, suggest_tier, suggest_tiers
+
     hw = Hardware(ram_gb=32.0, vram_gb=8.0, has_nvidia=True)
     assert suggest_tier(hw) == "8b-llama"
     tiers = suggest_tiers(hw)
@@ -542,23 +604,27 @@ def test_hardware_tier_suggestion_high_vram():
 
 def test_hardware_tier_suggestion_4b_vram():
     from engine.hardware import Hardware, suggest_tier
+
     hw = Hardware(ram_gb=8.0, vram_gb=4.5, has_nvidia=True)
     assert suggest_tier(hw) == "4b"
 
 
 def test_hardware_tier_suggestion_4b_ram():
     from engine.hardware import Hardware, suggest_tier
+
     hw = Hardware(ram_gb=16.0, vram_gb=3.5, has_nvidia=True)
     assert suggest_tier(hw) == "4b"
 
 
 def test_hardware_tier_suggestion_2b():
     from engine.hardware import Hardware, suggest_tier
+
     hw = Hardware(ram_gb=8.0, vram_gb=0.0, has_nvidia=False)
     assert suggest_tier(hw) == "2b"
 
 
 def test_hardware_tier_suggestion_08b():
     from engine.hardware import Hardware, suggest_tier
+
     hw = Hardware(ram_gb=4.0, vram_gb=0.0, has_nvidia=False)
     assert suggest_tier(hw) == "0.8b"

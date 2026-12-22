@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[str]:
     try:
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
@@ -40,6 +41,7 @@ def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[
 def render_framework_chart(report: SecurityReport, output_path: str) -> Optional[str]:
     try:
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 

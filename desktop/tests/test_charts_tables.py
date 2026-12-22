@@ -1,11 +1,18 @@
 """
 Tests for chart rendering and table integration in reports.
 """
+
 import os
 
 import pytest
 
-from core.reports.schema import SecurityReport, Finding, severity_counts, framework_counts, SEVERITY_ORDER
+from core.reports.schema import (
+    SecurityReport,
+    Finding,
+    severity_counts,
+    framework_counts,
+    SEVERITY_ORDER,
+)
 from core.reports.charts import render_severity_chart, render_framework_chart
 from core.reports.docx_report import render_docx
 from core.reports.pptx_report import render_pptx
@@ -63,7 +70,10 @@ def sample_report():
             ),
         ],
         overall_risk_rating="High",
-        recommendations_summary=["Fix critical issues first", "Implement security headers"],
+        recommendations_summary=[
+            "Fix critical issues first",
+            "Implement security headers",
+        ],
         diagram=None,
     )
 
@@ -115,6 +125,7 @@ def zero_findings_report():
 
 # ---- severity_counts and framework_counts --------------------------------
 
+
 def test_severity_counts_all_keys_present(sample_report):
     counts = severity_counts(sample_report)
     assert set(counts.keys()) == set(SEVERITY_ORDER)
@@ -139,10 +150,11 @@ def test_framework_counts_excludes_none(sample_report):
 
 # ---- Chart rendering -----------------------------------------------------
 
+
 def test_render_severity_chart_writes_png(sample_report, tmp_path):
     output_path = tmp_path / "severity.png"
     result = render_severity_chart(sample_report, str(output_path))
-    
+
     assert result == str(output_path)
     assert output_path.exists()
     assert output_path.stat().st_size > 0
@@ -151,31 +163,35 @@ def test_render_severity_chart_writes_png(sample_report, tmp_path):
 def test_render_framework_chart_writes_png(sample_report, tmp_path):
     output_path = tmp_path / "framework.png"
     result = render_framework_chart(sample_report, str(output_path))
-    
+
     assert result == str(output_path)
     assert output_path.exists()
     assert output_path.stat().st_size > 0
 
 
-def test_render_framework_chart_returns_none_for_zero_frameworks(zero_findings_report, tmp_path):
+def test_render_framework_chart_returns_none_for_zero_frameworks(
+    zero_findings_report, tmp_path
+):
     output_path = tmp_path / "framework.png"
     result = render_framework_chart(zero_findings_report, str(output_path))
-    
+
     assert result is None
     assert not output_path.exists()
 
 
 # ---- Renderer integration with diagram field -----------------------------
 
+
 def test_render_docx_with_diagram(report_with_diagram, tmp_path):
     output_path = tmp_path / "report.docx"
     result = render_docx(report_with_diagram, str(output_path))
-    
+
     assert result == str(output_path)
     assert output_path.exists()
     assert output_path.stat().st_size > 0
-    
+
     from docx import Document
+
     doc = Document(str(output_path))
     assert len(doc.tables) >= 1
 
@@ -183,6 +199,6 @@ def test_render_docx_with_diagram(report_with_diagram, tmp_path):
 def test_render_docx_zero_findings(zero_findings_report, tmp_path):
     output_path = tmp_path / "report.docx"
     result = render_docx(zero_findings_report, str(output_path))
-    
+
     assert result == str(output_path)
     assert output_path.exists()

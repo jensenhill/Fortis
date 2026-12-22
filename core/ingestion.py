@@ -3,6 +3,7 @@ Parses arbitrary uploaded files into plain text, then chunks them for
 embedding. Designed to preserve structure where it matters for security
 review (e.g. keep config blocks / code functions together where possible).
 """
+
 import os
 import csv
 import json
@@ -18,9 +19,27 @@ from .config import settings
 from .token_utils import count_tokens, tokens_to_chars
 
 CODE_EXTENSIONS = {
-    ".py", ".js", ".ts", ".go", ".java", ".c", ".cpp", ".rb", ".php",
-    ".yaml", ".yml", ".json", ".conf", ".cfg", ".ini", ".sh", ".tf",
-    ".env", ".xml", ".sql", ".log",
+    ".py",
+    ".js",
+    ".ts",
+    ".go",
+    ".java",
+    ".c",
+    ".cpp",
+    ".rb",
+    ".php",
+    ".yaml",
+    ".yml",
+    ".json",
+    ".conf",
+    ".cfg",
+    ".ini",
+    ".sh",
+    ".tf",
+    ".env",
+    ".xml",
+    ".sql",
+    ".log",
 }
 
 
@@ -135,7 +154,7 @@ def chunk_text(
             overlap_chars = tokens_to_chars(overlap_tokens)
             step = max(1, chunk_chars - overlap_chars)
             for i in range(0, len(para), step):
-                chunks.append(para[i:i + chunk_chars])
+                chunks.append(para[i : i + chunk_chars])
             continue
 
         if current_tokens + para_tokens > chunk_size_tokens:
@@ -155,7 +174,9 @@ def chunk_text(
     return [c for c in chunks if c.strip()]
 
 
-_PAGE_MARKER_RE = re.compile(r"^--- (Page \d{1,4}|Slide \d{1,4}|Sheet: [^\n-]{0,200}?) ---\s*$", re.MULTILINE)
+_PAGE_MARKER_RE = re.compile(
+    r"^--- (Page \d{1,4}|Slide \d{1,4}|Sheet: [^\n-]{0,200}?) ---\s*$", re.MULTILINE
+)
 
 _SANITIZE_RE = re.compile(r"[\r\n\x00-\x1f]+")
 
@@ -172,7 +193,7 @@ def _page_span_label(text: str, start: int, end: int, markers: list = None) -> s
     """Label for the marker(s) a chunk overlaps, e.g. 'pages 3-4'. The
     markers list is precomputed once per document by the caller."""
     labels = []
-    for match in (markers if markers is not None else _PAGE_MARKER_RE.finditer(text)):
+    for match in markers if markers is not None else _PAGE_MARKER_RE.finditer(text):
         if match.end() <= start:
             continue
         if match.start() >= end:
@@ -222,7 +243,9 @@ def chunk_text_enriched(text: str, filename: str) -> List[str]:
         if not label and start < last_marker_end:
             # chunk sits between markers (leading intro) or trailing overlap;
             # attribute it to the nearest preceding marker
-            label = _page_span_label(text, last_marker_end - 1, last_marker_end, markers)
+            label = _page_span_label(
+                text, last_marker_end - 1, last_marker_end, markers
+            )
         header = f"[From {filename} — {label}]" if label else f"[From {filename}]"
         enriched.append(f"{header}\n{chunk}")
     return enriched

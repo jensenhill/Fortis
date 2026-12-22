@@ -3,6 +3,7 @@ Fortis Desktop launcher: starts the FastAPI server in a background thread
 and opens it in a native pywebview window. Falls back to the default
 browser when pywebview is not installed.
 """
+
 import argparse
 import atexit
 import os
@@ -37,15 +38,18 @@ def _setup_windows_dpi():
         return
     try:
         import ctypes
+
         shcore = ctypes.windll.shcore
         shcore.SetProcessDpiAwareness(2)
     except Exception:
         try:
             import ctypes
+
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             try:
                 import ctypes
+
                 ctypes.windll.user32.SetProcessDPIAware()
             except Exception:
                 pass
@@ -56,7 +60,10 @@ def _set_app_user_model_id():
         return
     try:
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("com.fortis.advisor")
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "com.fortis.advisor"
+        )
     except Exception:
         pass
 
@@ -72,8 +79,13 @@ def _port_in_use(port: int) -> bool:
 def _generate_ico_from_png(png_path: str, ico_path: str) -> bool:
     try:
         from PIL import Image
+
         img = Image.open(png_path).convert("RGBA")
-        img.save(ico_path, format="ICO", sizes=[(32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+        img.save(
+            ico_path,
+            format="ICO",
+            sizes=[(32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+        )
         return True
     except Exception:
         return False
@@ -82,7 +94,7 @@ def _generate_ico_from_png(png_path: str, ico_path: str) -> bool:
 def _get_icon_path(static_dir: str) -> str | None:
     ico_path = os.path.join(static_dir, "logo.ico")
     png_path = os.path.join(static_dir, "logo.png")
-    
+
     # GTK handles PNG far more reliably than ICO files on Linux
     is_linux = sys.platform.lower().startswith("linux")
     if is_linux:
@@ -123,6 +135,7 @@ pre {{ background: #0f0f1a; padding: 15px; border-radius: 6px; overflow-x: auto;
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(html_content)
         import webview
+
         webview.create_window(
             "Fortis — Startup Error",
             f"file:///{tmp_path}",
@@ -169,7 +182,9 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Fortis Desktop")
     parser.add_argument("--port", type=int, default=PORT)
-    parser.add_argument("--headless", action="store_true", help="Run server only, no window")
+    parser.add_argument(
+        "--headless", action="store_true", help="Run server only, no window"
+    )
     args = parser.parse_args()
 
     _setup_windows_dpi()
@@ -177,8 +192,14 @@ def main() -> None:
 
     app_url = f"http://127.0.0.1:{args.port}"
     if _port_in_use(args.port):
-        print(f"Port {args.port} is already in use — another Fortis instance is likely running.", file=sys.stderr)
-        print("Close the existing window first (or start with --port <other> to run a second copy).", file=sys.stderr)
+        print(
+            f"Port {args.port} is already in use — another Fortis instance is likely running.",
+            file=sys.stderr,
+        )
+        print(
+            "Close the existing window first (or start with --port <other> to run a second copy).",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     _server = create_server(port=args.port)
@@ -198,7 +219,10 @@ def main() -> None:
 
     if args.headless:
         if not health_ok:
-            print(f"Fortis server failed to start at {app_url}: {health_error}", file=sys.stderr)
+            print(
+                f"Fortis server failed to start at {app_url}: {health_error}",
+                file=sys.stderr,
+            )
             return
         print(f"Fortis server running at {app_url}")
         try:
@@ -209,16 +233,25 @@ def main() -> None:
         return
 
     if not health_ok:
-        print(f"Fortis server failed to start at {app_url}: {health_error}", file=sys.stderr)
-        _show_startup_error(f"Health check failed after retries. Last error: {health_error}")
+        print(
+            f"Fortis server failed to start at {app_url}: {health_error}",
+            file=sys.stderr,
+        )
+        _show_startup_error(
+            f"Health check failed after retries. Last error: {health_error}"
+        )
         import webview
+
         webview.start()
         _shutdown_server()
         return
 
     try:
         import webview  # pywebview
-        static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "server", "static")
+
+        static_dir = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), "server", "static"
+        )
         icon = _get_icon_path(static_dir)
         window = webview.create_window(
             "Fortis — Cybersecurity Advisor",
@@ -233,7 +266,9 @@ def main() -> None:
 
         window.events.loaded += on_loaded
         start_kwargs = {"icon": icon} if icon and icon.endswith(".ico") else {}
-        start_kwargs["private_mode"] = False # Allows access and persistence of localStorage
+        start_kwargs["private_mode"] = (
+            False  # Allows access and persistence of localStorage
+        )
         webview.start(**start_kwargs)
         _shutdown_server()
     except ImportError:
