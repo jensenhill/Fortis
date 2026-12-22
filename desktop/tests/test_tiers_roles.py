@@ -42,6 +42,7 @@ def test_tiers_catalog_entry_keys():
         "roles",
         "label",
         "match",
+        "revision",
     }
     for tier_id, entry in TIERS.items():
         assert set(entry.keys()) == required_keys, f"Tier {tier_id} has wrong keys"

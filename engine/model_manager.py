@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 TIERS: dict[str, dict] = {
     "0.8b": {
         "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+        "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
         "quant": "q4_k_m",
         "size_gb": 1.0,
         "min_vram_gb": 0.0,
@@ -43,6 +44,7 @@ TIERS: dict[str, dict] = {
     },
     "2b": {
         "repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
         "quant": "q4_k_m",
         "size_gb": 2.7,
         "min_vram_gb": 0.0,
@@ -53,6 +55,7 @@ TIERS: dict[str, dict] = {
     },
     "4b": {
         "repo": "unsloth/Qwen3.5-4B-GGUF",
+        "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
         "quant": "q4_k_m",
         "size_gb": 3.4,
         "min_vram_gb": 3.5,
@@ -63,6 +66,7 @@ TIERS: dict[str, dict] = {
     },
     "3b-llama": {
         "repo": "bartowski/Llama-3.2-3B-Instruct-GGUF",
+        "revision": "5ab33fa94d1d04e903623ae72c95d1696f09f9e8",
         "quant": "q4_k_m",
         "size_gb": 1.9,
         "min_vram_gb": 2.0,
@@ -73,6 +77,7 @@ TIERS: dict[str, dict] = {
     },
     "1.5b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+        "revision": "c015148df40322cbb49590d5eac949a3641ca40c",
         "quant": "q4_k_m",
         "size_gb": 1.0,
         "min_vram_gb": 0.0,
@@ -83,6 +88,7 @@ TIERS: dict[str, dict] = {
     },
     "3b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-3B-Instruct-GGUF",
+        "revision": "0f03efdfa8dc8a7bf05644f003d444358e11c696",
         "quant": "q4_k_m",
         "size_gb": 1.9,
         "min_vram_gb": 2.0,
@@ -93,6 +99,7 @@ TIERS: dict[str, dict] = {
     },
     "8b-llama": {
         "repo": "unsloth/Llama-3.1-8B-Instruct-GGUF",
+        "revision": "600b0020115fd6b17f0752848fe7b5a1be686bcd",
         "quant": "q3_k_m",
         "size_gb": 3.9,
         "min_vram_gb": 5.5,
@@ -103,6 +110,7 @@ TIERS: dict[str, dict] = {
     },
     "7b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-7B-Instruct-GGUF",
+        "revision": "0ecf11859560b2bf42e703207f9371186d02245f",
         "quant": "q3_k_m",
         "size_gb": 3.7,
         "min_vram_gb": 5.5,
@@ -113,6 +121,7 @@ TIERS: dict[str, dict] = {
     },
     "7b-r1": {
         "repo": "unsloth/DeepSeek-R1-Distill-Qwen-7B-GGUF",
+        "revision": "097680e4eed7a83b3df6b0bb5e5134099cadf1b0",
         "quant": "q3_k_m",
         "size_gb": 3.6,
         "min_vram_gb": 5.5,
@@ -205,10 +214,10 @@ def tier_status() -> dict:
 # ---- Download --------------------------------------------------------------
 
 
-def _pick_gguf_file(repo_id: str, quant: str = "q4_k_m") -> str:
+def _pick_gguf_file(repo_id: str, quant: str = "q4_k_m", revision: str = "main") -> str:
     from huggingface_hub import HfApi
 
-    files = HfApi().list_repo_files(repo_id, repo_type="model")
+    files = HfApi().list_repo_files(repo_id, repo_type="model", revision=revision)
     quant_lower = quant.lower()
     candidates = [
         f
@@ -237,12 +246,13 @@ def download_tier(
     if tier_id not in TIERS:
         raise ValueError(f"Unknown tier '{tier_id}'. Valid: {list(TIERS)}")
     repo = TIERS[tier_id]["repo"]
+    revision = TIERS[tier_id]["revision"]
     with _LOCK:
         _DOWNLOADING.update(tier=tier_id, progress=0.0, error=None, done=False)
     try:
         from huggingface_hub import hf_hub_download
 
-        filename = _pick_gguf_file(repo, TIERS[tier_id]["quant"])
+        filename = _pick_gguf_file(repo, TIERS[tier_id]["quant"], revision)
 
         def hook(progress) -> None:
             try:
@@ -263,6 +273,7 @@ def download_tier(
             local_dir=settings.models_dir,
             resume_download=True,
             tqdm_class=None,
+            revision=revision,
         )
         set_selection(path)
         _DOWNLOADING.update(progress=1.0, done=True)
