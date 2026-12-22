@@ -38,8 +38,15 @@ jobs:
         else
           echo "No Python files were changed..."
         fi
-    - name: Check formatting with Ruff
-      run: ruff format --check --diff --target-version=py314
+    - name: Check formatting of changed files with Ruff
+      run: |
+        git fetch origin main
+        CHANGES=$(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.py')
+        if [ -n "$CHANGES" ]; then
+         ruff format --check --diff --target-version=py314
+        else
+          echo "No Python files were changed..."
+        fi
     - name: Security analysis with Bandit
       run: bandit -r core/ desktop/ engine/ -ll
     - name: Test with pytest
