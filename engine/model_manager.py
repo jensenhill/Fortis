@@ -73,7 +73,7 @@ TIERS: dict[str, dict] = {
         "n_ctx": 8192,
         "roles": ["phishing"],
         "label": "Phi-4 Mini 3.8B Instruct",
-        "match": ["-3.8b", "_3.8b"],
+        "match": ["-4-mini"],
     },
     "4b": {
         "repo": "unsloth/Qwen3.5-4B-GGUF",
@@ -139,7 +139,7 @@ TIERS: dict[str, dict] = {
         "n_ctx": 12288,
         "roles": ["phishing"],
         "label": "Mistral 7B Instruct",
-        "match": ["Mistral-7B-Instruct"],
+        "match": ["7B-instruct"],
     },
     "7b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-7B-Instruct-GGUF",
@@ -284,28 +284,29 @@ def download_tier(
         _DOWNLOADING.update(tier=tier_id, progress=0.0, error=None, done=False)
     try:
         from huggingface_hub import hf_hub_download
+        from tqdm.auto import tqdm
 
         filename = _pick_gguf_file(repo, TIERS[tier_id]["quant"], revision)
 
-        def hook(progress) -> None:
-            try:
-                frac = (
-                    progress.fraction_completed
-                    if hasattr(progress, "fraction_completed")
-                    else 0.0
-                )
-            except AttributeError, TypeError, ValueError:
-                frac = 0.0
-            _DOWNLOADING["progress"] = frac
-            if progress_cb:
-                progress_cb(frac)
+        # Extend tqdm to report download progress to the application
+        class ProgressTqdm(tqdm):
+            def update(self, n=1):
+                result = super().update(n)
+                # Only caluclate progress fraction if total size is known
+                if self.total:
+                    frac = min(1.0, self.n / self.total)
+                    with _LOCK:
+                        _DOWNLOADING["progress"] = frac
+                    if progress_cb:
+                        progress_cb(frac)
+                return result
 
         path = hf_hub_download(
             repo_id=repo,
             filename=filename,
             local_dir=settings.models_dir,
             resume_download=True,
-            tqdm_class=None,
+            tqdm_class=ProgressTqdm,
             revision=revision,
         )
         set_selection(path)
