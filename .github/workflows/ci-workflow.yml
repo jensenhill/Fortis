@@ -43,7 +43,7 @@ jobs:
         git fetch origin main
         CHANGES=$(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.py')
         if [ -n "$CHANGES" ]; then
-         ruff format --check --diff --target-version=py314
+         ruff format $CHANGES --check --diff --target-version=py314
         else
           echo "No Python files were changed..."
         fi

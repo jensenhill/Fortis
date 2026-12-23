@@ -42,6 +42,17 @@ TIERS: dict[str, dict] = {
         "label": "Qwen3.5 0.8B (fastest, any laptop)",
         "match": ["0.8b"],
     },
+    "1.7b": {
+        "repo": "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
+        "revision": "2d4a76a30b4af41ecd395c35725ac11688d4cfe4",
+        "quant": "q4_k_m",
+        "size_gb": 1.2,
+        "min_vram_gb": 0.0,
+        "n_ctx": 8192,
+        "roles": ["phishing"],
+        "label": "SmolLM 1.7B Instruct",
+        "match": ["1.7b"],
+    },
     "2b": {
         "repo": "unsloth/Qwen3.5-2B-GGUF",
         "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
@@ -52,6 +63,17 @@ TIERS: dict[str, dict] = {
         "roles": ["chat", "osint"],
         "label": "Qwen3.5 2B (light)",
         "match": ["-2b", "_2b"],
+    },
+    "3.8b": {
+        "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+        "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+        "quant": "q4_k_m",
+        "size_gb": 2.32,
+        "min_vram_gb": 4.0,
+        "n_ctx": 8192,
+        "roles": ["phishing"],
+        "label": "Phi-4 Mini 3.8B Instruct",
+        "match": ["-3.8b", "_3.8b"],
     },
     "4b": {
         "repo": "unsloth/Qwen3.5-4B-GGUF",
@@ -108,6 +130,17 @@ TIERS: dict[str, dict] = {
         "label": "Llama 3.1 8B Q3 (RTX 4050-class, 12k context)",
         "match": ["llama-3.1-8b"],
     },
+    "7b": {
+        "repo": "bartowski/Mistral-7B-Instruct-v0.3-GGUF",
+        "revision": "61fd4167fff3ab01ee1cfe0da183fa27a944db48",
+        "quant": "q4_k_m",
+        "size_gb": 4.1,
+        "min_vram_gb": 8.0,
+        "n_ctx": 12288,
+        "roles": ["phishing"],
+        "label": "Mistral 7B Instruct",
+        "match": ["Mistral-7B-Instruct"],
+    },
     "7b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-7B-Instruct-GGUF",
         "revision": "0ecf11859560b2bf42e703207f9371186d02245f",
@@ -147,8 +180,8 @@ def current_selection() -> str | None:
             path = json.load(f).get("path")
         if path and os.path.isfile(path):
             return path
-    except Exception:
-        pass
+    except (TypeError, OSError, AttributeError, json.JSONDecodeError) as exc:
+        logger.debug("Could not read the current model select: %s", exc)
     return None
 
 
@@ -261,7 +294,7 @@ def download_tier(
                     if hasattr(progress, "fraction_completed")
                     else 0.0
                 )
-            except Exception:
+            except AttributeError, TypeError, ValueError:
                 frac = 0.0
             _DOWNLOADING["progress"] = frac
             if progress_cb:

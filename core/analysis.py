@@ -207,11 +207,11 @@ def _engagement_header(engagement_id: str) -> str:
 async def _call_json(system_prompt: str, user_content: str) -> dict:
     try:
         return await _call_json_once(system_prompt, user_content)
-    except (json.JSONDecodeError, ValueError):
+    except json.JSONDecodeError, ValueError:
         logger.warning("Malformed analysis JSON; retrying once")
     try:
         return await _call_json_once(system_prompt, user_content)
-    except (json.JSONDecodeError, ValueError):
+    except json.JSONDecodeError, ValueError:
         logger.error("Model returned invalid JSON twice")
         raise ValueError("Analysis model returned malformed output. Try again.")
 
@@ -240,10 +240,13 @@ def _parse_json_response(text: str) -> dict:
     except json.JSONDecodeError:
         text = re.sub(r",(\s*[}\]])", r"\1", text)
         data = json.loads(text)
-    if "diagram" in data and data["diagram"] is not None:
-        if not is_valid_mermaid(data["diagram"]):
-            logger.warning("Invalid mermaid diagram in LLM response; setting to None")
-            data["diagram"] = None
+    if (
+        "diagram" in data
+        and data["diagram"] is not None
+        and not is_valid_mermaid(data["diagram"])
+    ):
+        logger.warning("Invalid mermaid diagram in LLM response; setting to None")
+        data["diagram"] = None
     return data
 
 

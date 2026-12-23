@@ -1,3 +1,4 @@
+import logging
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -20,6 +21,7 @@ from ..structured import (
 from .report import generate_report_result
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -45,8 +47,8 @@ async def _persist_turn(
     try:
         store.append_chat_message(engagement_id, "user", user_text)
         store.append_chat_message(engagement_id, "assistant", assistant_text)
-    except Exception:
-        pass
+    except (OSError, ValueError) as exc:
+        logger.warning("Failed to persistent a chat turn: %s", exc)
 
 
 async def run_structured_turn(
@@ -177,7 +179,7 @@ async def chat_history(engagement_id: str, limit: int = 500):
     _require_engagement(engagement_id)
     try:
         turns = store.get_chat_history(engagement_id, limit=limit)
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         raise HTTPException(
             404, f"Engagement '{store.clean(engagement_id)}' not found."
         )

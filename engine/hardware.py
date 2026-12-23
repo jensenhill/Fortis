@@ -53,7 +53,7 @@ def free_vram_gb() -> float:
             return pynvml.nvmlDeviceGetMemoryInfo(h).free / (1024**3)
         finally:
             pynvml.nvmlShutdown()
-    except Exception:
+    except ImportError, RuntimeError, OSError:
         pass
     smi = shutil.which("nvidia-smi")
     if smi:
@@ -62,11 +62,12 @@ def free_vram_gb() -> float:
                 [smi, "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
                 capture_output=True,
                 text=True,
+                check=False,
                 timeout=5,
             )
             mb = int(out.stdout.strip().splitlines()[0])
             return mb / 1024.0
-        except Exception:
+        except OSError, ValueError, IndexError, subprocess.SubprocessError:
             pass
     return 0.0
 
@@ -80,7 +81,7 @@ def physical_core_estimate() -> int:
 
         if settings.n_threads > 0:
             return int(settings.n_threads)
-    except Exception:
+    except ImportError, AttributeError, ValueError, TypeError:
         pass
     logical = os.cpu_count() or 0
     if logical >= 16:
@@ -114,7 +115,7 @@ def _ram_gb() -> float:
                 for line in f:
                     if line.startswith("MemTotal:"):
                         return int(line.split()[1]) / (1024**2)
-    except Exception:
+    except OSError, ValueError, IndexError, AttributeError:
         pass
     return 8.0  # conservative default
 
@@ -130,7 +131,7 @@ def _vram_gb() -> float:
             return pynvml.nvmlDeviceGetMemoryInfo(h).total / (1024**3)
         finally:
             pynvml.nvmlShutdown()
-    except Exception:
+    except ImportError, OSError, RuntimeError:
         pass
     # 2) nvidia-smi CLI
     smi = shutil.which("nvidia-smi")
@@ -140,11 +141,12 @@ def _vram_gb() -> float:
                 [smi, "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
                 capture_output=True,
                 text=True,
+                check=False,
                 timeout=5,
             )
             mb = int(out.stdout.strip().splitlines()[0])
             return mb / 1024.0
-        except Exception:
+        except OSError, ValueError, subprocess.SubprocessError:
             pass
     # 3) Mesa graphics memory (Linux only)
     glxinfo = shutil.which("glxinfo")
@@ -154,12 +156,13 @@ def _vram_gb() -> float:
                 [glxinfo, "-B"],
                 capture_output=True,
                 text=True,
+                check=False,
                 timeout=5,
             )
             match = re.search(r"Video memory:\s*(\d+)\s*MB", out.stdout, re.IGNORECASE)
             if match:
                 return int(match.group(1)) / 1024.0
-        except Exception:
+        except OSError, ValueError, subprocess.SubprocessError:
             pass
     return 0.0
 
@@ -176,11 +179,11 @@ def suggest_tiers(hw: Hardware) -> dict[str, str]:
     """Picks model tier ids for each role based on hardware.
 
     Matrix:
-    - vram_gb >= 5.5  -> {"chat": "8b-llama", "grc": "8b-llama", "code": "7b-coder", "osint": "7b-r1", "cti": "8b-llama"}
-    - vram_gb >= 3.5  -> {"chat": "4b", "grc": "4b", "code": "3b-coder", "osint": "4b", "cti": "4b"}
+    - vram_gb >= 5.5  -> {"chat": "8b-llama", "grc": "8b-llama", "code": "7b-coder", "osint": "7b-r1", "cti": "8b-llama", "phishing": "7b"}
+    - vram_gb >= 3.5  -> {"chat": "4b", "grc": "4b", "code": "3b-coder", "osint": "4b", "cti": "4b", "phishing": "3.8b"}
     - vram_gb >= 1.8 or ram_gb >= 16 -> {"chat": "2b", "grc": "3b-llama", "code": "3b-coder", "osint": "2b", "cti": "2b"}
-    - ram_gb >= 8 -> {"chat": "2b", "grc": "2b", "code": "1.5b-coder", "osint": "2b", "cti": "2b"}
-    - else -> {"chat": "0.8b", "grc": "0.8b", "code": "1.5b-coder", "osint": "0.8b", "cti": "0.8b"}
+    - ram_gb >= 8 -> {"chat": "2b", "grc": "2b", "code": "1.5b-coder", "osint": "2b", "cti": "2b", "phishing": "1.7b"}
+    - else -> {"chat": "0.8b", "grc": "0.8b", "code": "1.5b-coder", "osint": "0.8b", "cti": "0.8b", "phishing": "0.8b"}
     """
     from engine.model_manager import TIERS
 
@@ -194,6 +197,7 @@ def suggest_tiers(hw: Hardware) -> dict[str, str]:
             "code": _fallback("7b-coder"),
             "osint": _fallback("7b-r1"),
             "cti": _fallback("8b-llama"),
+            "phishing": _fallback("7b"),
         }
     if hw.vram_gb >= 3.5:
         return {
@@ -202,6 +206,7 @@ def suggest_tiers(hw: Hardware) -> dict[str, str]:
             "code": _fallback("3b-coder"),
             "osint": _fallback("4b"),
             "cti": _fallback("4b"),
+            "phishing": _fallback("3.8b"),
         }
     if hw.vram_gb >= 1.8 or hw.ram_gb >= 16:
         return {
@@ -218,6 +223,7 @@ def suggest_tiers(hw: Hardware) -> dict[str, str]:
             "code": _fallback("1.5b-coder"),
             "osint": _fallback("2b"),
             "cti": _fallback("2b"),
+            "phishing": _fallback("1.7b"),
         }
     return {
         "chat": _fallback("0.8b"),
@@ -225,6 +231,7 @@ def suggest_tiers(hw: Hardware) -> dict[str, str]:
         "code": _fallback("1.5b-coder"),
         "osint": _fallback("0.8b"),
         "cti": _fallback("0.8b"),
+        "phishing": _fallback("0.8b"),
     }
 
 

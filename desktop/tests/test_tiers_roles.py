@@ -12,17 +12,20 @@ import pytest
 # ---- Catalog shape tests ----------------------------------------------------
 
 
-def test_tiers_catalog_has_all_nine_ids():
+def test_tiers_catalog_has_all_eleven_ids():
     from engine.model_manager import TIERS
 
     expected_ids = {
         "0.8b",
+        "1.7b",
         "2b",
         "4b",
         "3b-llama",
+        "3.8b",
         "1.5b-coder",
         "3b-coder",
         "8b-llama",
+        "7b",
         "7b-coder",
         "7b-r1",
     }
@@ -61,7 +64,7 @@ def test_tiers_catalog_valid_quants():
 def test_tiers_catalog_valid_roles():
     from engine.model_manager import TIERS
 
-    valid_roles = {"chat", "grc", "code", "osint", "cti"}
+    valid_roles = {"chat", "grc", "code", "osint", "cti", "phishing"}
     for tier_id, entry in TIERS.items():
         assert set(entry["roles"]) <= valid_roles, f"Tier {tier_id} has invalid roles"
 
@@ -99,13 +102,21 @@ def test_tiers_catalog_n_ctx_values():
                 "code": "7b-coder",
                 "osint": "7b-r1",
                 "cti": "8b-llama",
+                "phishing": "7b",
             },
         ),
         (
             16.0,
             4.0,
             True,
-            {"chat": "4b", "grc": "4b", "code": "3b-coder", "osint": "4b", "cti": "4b"},
+            {
+                "chat": "4b",
+                "grc": "4b",
+                "code": "3b-coder",
+                "osint": "4b",
+                "cti": "4b",
+                "phishing": "3.8b",
+            },
         ),
         (
             16.0,
@@ -129,6 +140,7 @@ def test_tiers_catalog_n_ctx_values():
                 "code": "1.5b-coder",
                 "osint": "2b",
                 "cti": "2b",
+                "phishing": "1.7b",
             },
         ),
         (
@@ -141,6 +153,7 @@ def test_tiers_catalog_n_ctx_values():
                 "code": "1.5b-coder",
                 "osint": "0.8b",
                 "cti": "0.8b",
+                "phishing": "0.8b",
             },
         ),
     ],
@@ -296,7 +309,14 @@ def test_pick_gguf_file_empty_list_raises_runtime_error():
 def test_role_presets_exact_keys():
     from core.rag import ROLE_PRESETS
 
-    assert set(ROLE_PRESETS.keys()) == {"general", "grc", "code", "osint", "cti"}
+    assert set(ROLE_PRESETS.keys()) == {
+        "general",
+        "grc",
+        "code",
+        "osint",
+        "cti",
+        "phishing",
+    }
 
 
 def test_grc_preset_mentions_control_ids():
@@ -351,6 +371,24 @@ def test_build_chat_messages_with_bogus_role_uses_system_persona_only():
     assert system_content == SYSTEM_PERSONA
     for role_preset in ROLE_PRESETS.values():
         assert role_preset not in system_content
+
+
+def test_phishing_preset_mentions_phishing():
+    from core.rag import ROLE_PRESETS
+
+    preset = ROLE_PRESETS["phishing"].lower()
+    expected_terms = ["phishing", "compromise", "social engineering"]
+    assert all(term in preset for term in expected_terms)
+
+
+def test_build_chat_messages_with_phishing_role_injects_preset():
+    from core.rag import ROLE_PRESETS, SYSTEM_PERSONA, build_chat_messages
+
+    messages = build_chat_messages("test-eng", "test message", role="phishing")
+    system_content = messages[0]["content"]
+
+    assert SYSTEM_PERSONA in system_content
+    assert ROLE_PRESETS["phishing"] in system_content
 
 
 # ---- Chat endpoint role plumbing tests --------------------------------------
@@ -518,9 +556,7 @@ def test_orchestrator_chat_turn_role_passes_to_chat(monkeypatch):
     monkeypatch.setattr("engine.chat", fake_engine_chat)
 
     orch = Orchestrator()
-    result = orch.chat_turn(
-        "what security vulnerabilities are in this code?", role="osint"
-    )
+    orch.chat_turn("what security vulnerabilities are in this code?", role="osint")
 
     assert captured_role.get("role") == "osint"
 
