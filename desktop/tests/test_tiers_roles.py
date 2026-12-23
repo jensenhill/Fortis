@@ -556,9 +556,7 @@ def test_orchestrator_chat_turn_role_passes_to_chat(monkeypatch):
     monkeypatch.setattr("engine.chat", fake_engine_chat)
 
     orch = Orchestrator()
-    result = orch.chat_turn(
-        "what security vulnerabilities are in this code?", role="osint"
-    )
+    orch.chat_turn("what security vulnerabilities are in this code?", role="osint")
 
     assert captured_role.get("role") == "osint"
 
