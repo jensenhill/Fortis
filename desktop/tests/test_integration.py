@@ -128,6 +128,7 @@ def test_health(client):
         "HIPAA",
         "NIST_800-53",
         "CWE_TOP25",
+        "NIST_TN_2276",
     }
 
 

@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
-FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS"]
+FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS", "NIST_TN_2276"]
 
 
 class Finding(BaseModel):
