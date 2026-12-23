@@ -244,6 +244,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18
         <option value="grc">GRC</option>
         <option value="code">Code</option>
         <option value="osint">OSINT / CTI</option>
+        <option value="phishing">Phishing</option>
       </select>
       <textarea id="input" placeholder="Ask Fortis… (Enter to send, Shift+Enter for newline)"></textarea>
       <button id="btn-send" class="primary icon-btn" title="Send" aria-label="Send message">
@@ -836,6 +837,7 @@ async function refreshModelDialog() {
     { key: 'grc', label: 'GRC policy review', roles: ['grc'] },
     { key: 'code', label: 'Code review', roles: ['code'] },
     { key: 'osint', label: 'OSINT / CTI', roles: ['osint', 'cti'] },
+    { key: 'phishing', label: 'Phishing', roles: ['phishing']},
   ];
   for (const group of roleGroups) {
     const groupHeader = document.createElement('div');

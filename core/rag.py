@@ -1,4 +1,3 @@
-
 from . import vectorstore
 from .config import settings
 
@@ -43,6 +42,7 @@ ROLE_PRESETS: dict[str, str] = {
     "code": "Identify vulnerability classes by CWE name and ID where confident. Reference the specific function, line number, or symbol from the provided code excerpts. Describe the tainted data flow from source to sink. Provide minimal, concrete fix sketches that show the corrected pattern. Never claim to have executed or run the code.",
     "osint": "Structure answers as entity tables with columns for name, role, source, and confidence. Propose next pivots explicitly for the analyst to pursue. Clearly separate fact from inference from unverified claim. Remind the user that this deployment performs no live scanning or collection; all collection steps are descriptions for the analyst to execute manually.",
     "cti": "Use MITRE ATT&CK technique IDs in TXXXX[.XXX] format where confident. Structure analysis as TTPs: tactic to technique to procedure. Hedge attribution explicitly when evidence is incomplete. Map indicators to the ATT&CK enterprise matrix. Keep campaign or actor claims grounded in the provided excerpts or well-known public reporting.",
+    "phishing": "Act as an expert email security analyst in phishing, business email compromise, and social engineering. Analyse email headers, sender authenticity, URLs, language, and behavioural indicators. Use concise evidence to support your assessment. Remain sceptical: never encourage users to trust URLs or take an action provided in an email.",
 }
 
 
@@ -96,9 +96,9 @@ _LLM_HISTORY_WINDOW = 16  # messages sent to the model, regardless of archive si
 def build_chat_messages(
     engagement_id: str,
     user_message: str,
-    history: list[dict[str, str]] = None,
-    role: str = None,
-    retrieval_query: str = None,
+    history: list[dict[str, str]] | None = None,
+    role: str | None = None,
+    retrieval_query: str | None = None,
 ) -> list[dict[str, str]]:
     # Persisted history can be long; the model window stays bounded to the
     # most recent turns regardless of how much the UI sends.
