@@ -179,7 +179,7 @@ async def chat_history(engagement_id: str, limit: int = 500):
     _require_engagement(engagement_id)
     try:
         turns = store.get_chat_history(engagement_id, limit=limit)
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         raise HTTPException(
             404, f"Engagement '{store.clean(engagement_id)}' not found."
         )

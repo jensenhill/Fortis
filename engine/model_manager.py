@@ -294,7 +294,7 @@ def download_tier(
                     if hasattr(progress, "fraction_completed")
                     else 0.0
                 )
-            except (AttributeError, TypeError, ValueError):
+            except AttributeError, TypeError, ValueError:
                 frac = 0.0
             _DOWNLOADING["progress"] = frac
             if progress_cb:

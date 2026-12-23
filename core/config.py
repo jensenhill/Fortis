@@ -47,7 +47,7 @@ def _load_env_file() -> None:
                 key, value = key.strip(), value.strip().strip('"').strip("'")
                 if key and key not in os.environ and _is_allowed_env_key(key):
                     os.environ.setdefault(key, value)
-    except (OSError, UnicodeDecodeError, ValueError):
+    except OSError, UnicodeDecodeError, ValueError:
         pass
 
 
@@ -59,14 +59,14 @@ def _env_int(name: str, default: str) -> int:
     kill the app at import time."""
     try:
         return int(os.getenv(name, default))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return int(default)
 
 
 def _env_float(name: str, default: str) -> float:
     try:
         return float(os.getenv(name, default))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return float(default)
 
 

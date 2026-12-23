@@ -53,7 +53,7 @@ def free_vram_gb() -> float:
             return pynvml.nvmlDeviceGetMemoryInfo(h).free / (1024**3)
         finally:
             pynvml.nvmlShutdown()
-    except (ImportError, RuntimeError, OSError):
+    except ImportError, RuntimeError, OSError:
         pass
     smi = shutil.which("nvidia-smi")
     if smi:
@@ -67,7 +67,7 @@ def free_vram_gb() -> float:
             )
             mb = int(out.stdout.strip().splitlines()[0])
             return mb / 1024.0
-        except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        except OSError, ValueError, IndexError, subprocess.SubprocessError:
             pass
     return 0.0
 
@@ -81,7 +81,7 @@ def physical_core_estimate() -> int:
 
         if settings.n_threads > 0:
             return int(settings.n_threads)
-    except (ImportError, AttributeError, ValueError, TypeError):
+    except ImportError, AttributeError, ValueError, TypeError:
         pass
     logical = os.cpu_count() or 0
     if logical >= 16:
@@ -115,7 +115,7 @@ def _ram_gb() -> float:
                 for line in f:
                     if line.startswith("MemTotal:"):
                         return int(line.split()[1]) / (1024**2)
-    except (OSError, ValueError, IndexError, AttributeError):
+    except OSError, ValueError, IndexError, AttributeError:
         pass
     return 8.0  # conservative default
 
@@ -131,7 +131,7 @@ def _vram_gb() -> float:
             return pynvml.nvmlDeviceGetMemoryInfo(h).total / (1024**3)
         finally:
             pynvml.nvmlShutdown()
-    except (ImportError, OSError, RuntimeError):
+    except ImportError, OSError, RuntimeError:
         pass
     # 2) nvidia-smi CLI
     smi = shutil.which("nvidia-smi")
@@ -146,7 +146,7 @@ def _vram_gb() -> float:
             )
             mb = int(out.stdout.strip().splitlines()[0])
             return mb / 1024.0
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except OSError, ValueError, subprocess.SubprocessError:
             pass
     # 3) Mesa graphics memory (Linux only)
     glxinfo = shutil.which("glxinfo")
@@ -162,7 +162,7 @@ def _vram_gb() -> float:
             match = re.search(r"Video memory:\s*(\d+)\s*MB", out.stdout, re.IGNORECASE)
             if match:
                 return int(match.group(1)) / 1024.0
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except OSError, ValueError, subprocess.SubprocessError:
             pass
     return 0.0
 
