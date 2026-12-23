@@ -41,6 +41,8 @@ FRAMEWORK_PROBE_QUERIES = [
     "encryption data protection secrets credentials",
     "network exposure firewall port service",
     "logging monitoring incident response",
+    "phishing email detection cues",
+    "phishing email impersonation and social engineering",
 ]
 
 # ---- Prompts ----------------------------------------------------------
@@ -63,7 +65,7 @@ Respond with a single JSON object matching exactly this shape:
       "description": string,
       "evidence": string,
       "source_file": string or null,
-      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | null,
+      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | "NIST_TN_2276" | null,
       "control_id": string or null,
       "remediation": string
     }
@@ -133,7 +135,7 @@ Respond with a single JSON object matching exactly this shape:
       "description": string,
       "evidence": string,
       "source_file": string or null,
-      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | null,
+      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | "NIST_TN_2276" | null,
       "control_id": string or null,
       "remediation": string
     }

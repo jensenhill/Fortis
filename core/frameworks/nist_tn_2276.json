@@ -1,0 +1,117 @@
+[
+  {
+    "id": "error_01",
+    "title": "Spelling and grammar irregularities",
+    "text": "Inaccurate spelling or grammar use, including mismatched plurality (e.g., using plural pronouns in the body while the signature indicates a singular person)."
+  },
+  {
+    "id": "error_02",
+    "title": "Inconsistency",
+    "text": "Items which would seem off or unexpected in a legitimate email, such as a mismatch between the type of attachment sent and mentioned in the body, or a signature that does not match the sender in the 'From' line."
+  },
+  {
+    "id": "technical_01",
+    "title": "Attachment type",
+    "text": "The presence of a potentially dangerous attachment, including images (.jpeg), PDFs (.pdf), executables (.exe), and compressed files (.zip)."
+  },
+  {
+    "id": "technical_02",
+    "title": "Sender display name and email address",
+    "text": "A spoofed display name where the sender's name does not match up with the 'From' and/or the 'Reply-to' address."
+  },
+  {
+    "id": "technical_03",
+    "title": "URL hyperlinking",
+    "text": "A hyperlink that hides the true URL behind text, formatted either as plain text or a different link (e.g., a link to nist.gov displayed as 'Department of Defense')."
+  },
+  {
+    "id": "technical_04",
+    "title": "Domain spoofing",
+    "text": "A domain name used in addresses or links that is plausibly similar to or a recognizable imitation of a familiar and legitimate entity's domain."
+  },
+  {
+    "id": "visual_01",
+    "title": "No/minimal branding and logos",
+    "text": "Appropriately branded labeling, symbols, or insignias are missing from an email where they would typically be present (e.g., from an outside vendor)."
+  },
+  {
+    "id": "visual_02",
+    "title": "Logo imitation or out-of-date branding/logos",
+    "text": "Branding elements, logos, or fonts that appear to be imitations of legitimate brands or are not up to date."
+  },
+  {
+    "id": "visual_03",
+    "title": "Unprofessional looking design or formatting",
+    "text": "The body of an email appears unprofessional due to factors such as line breaks mid-sentence, inappropriate highlighting, or abnormally formatted text or headings."
+  },
+  {
+    "id": "visual_04",
+    "title": "Security indicators and icons",
+    "text": "The presence of a padlock icon, security endorsement, or 'digitally signed' text within the body of a phishing email."
+  },
+  {
+    "id": "language_01",
+    "title": "Legal language/copyright info/disclaimers",
+    "text": "The email includes text similar to a disclaimer, including security warnings or trademark, copyright, or other legal information."
+  },
+  {
+    "id": "language_02",
+    "title": "Distracting detail",
+    "text": "Any content or details in the message that are superfluous or not central to the email's main premise."
+  },
+  {
+    "id": "language_03",
+    "title": "Requests for sensitive information",
+    "text": "Requests for information such as personally identifiable information (PII) or anything directly tied to an individual’s or organization’s finances or identity, such as login credentials or social security numbers."
+  },
+  {
+    "id": "language_04",
+    "title": "Sense of urgency",
+    "text": "Wording which suggests urgency to try to get users to quickly comply with the request, including explicit deadlines to act and more implicit phrasing (e.g., 'immediately')."
+  },
+  {
+    "id": "language_05",
+    "title": "Threatening language",
+    "text": "The email makes a threat due to the recipient’s inaction. Threats could be personal, professional, legal, etc."
+  },
+  {
+    "id": "language_06",
+    "title": "Generic greeting",
+    "text": "The email lacks personalization (e.g., a specific recipient name) or lacks any sort of greeting."
+  },
+  {
+    "id": "language_07",
+    "title": "Lack of signer details",
+    "text": "The message is missing an individual’s signature or contact information, such as the sender’s title, phone number, email, or business address."
+  },
+  {
+    "id": "tactic_01",
+    "title": "Humanitarian appeals",
+    "text": "The email focuses on a recipient’s desire to be helpful, including attempts to garner support for a charitable cause or similar humanitarian efforts."
+  },
+  {
+    "id": "tactic_02",
+    "title": "Too good to be true offers",
+    "text": "The email offers an unexpected or unbelievable prize to the recipient, such as contest winnings, lotteries, or free vacations."
+  },
+  {
+    "id": "tactic_03",
+    "title": "You’re special",
+    "text": "The email has wording which suggests that something special is unexpected and offered only to the recipient (e.g., a valentine e-card or a special birthday coupon)."
+  },
+  {
+    "id": "tactic_04",
+    "title": "Limited time offer",
+    "text": "The email includes an explicit deadline to act and offers something to the recipient (distinct from typical time-pressure cues)."
+  },
+  {
+    "id": "tactic_05",
+    "title": "Mimics a work or business process",
+    "text": "The email is related to any workplace practices or business operations of the organization, such as voicemail notifications or package deliveries."
+  },
+  {
+    "id": "tactic_06",
+    "title": "Poses as friend, colleague, supervisor, authority figure",
+    "text": "The sender appears as someone the recipient can trust, such as a boss, legitimate organization, family member, or friend."
+  }
+]
