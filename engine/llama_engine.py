@@ -16,9 +16,9 @@ import logging
 import os
 import threading
 import time
-from typing import Optional
 
 from core.config import settings
+from engine.hardware import Hardware
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +47,8 @@ def current_model_path() -> str | None:
         sel = current_selection()
         if sel:
             return sel
-    except Exception:
-        pass
+    except ImportError, OSError, ValueError, RuntimeError:
+        logger.error("The path of the selected GGUF could not be retrieved.")
     try:
         ggufs = [
             f for f in os.listdir(settings.models_dir) if f.lower().endswith(".gguf")
@@ -84,17 +84,17 @@ def _backend_wheel() -> str:
     the marker, "none" when there is no llama_cpp at all."""
     try:
         import llama_cpp  # noqa: F401
-    except Exception:
+    except ImportError, OSError:
         return "none"
     try:
         from engine.hardware import cuda_marker_exists
 
         return "cuda" if cuda_marker_exists() else "cpu"
-    except Exception:
+    except ImportError, OSError:
         return "cpu"
 
 
-def hardware_status(hw: Optional["Hardware"] = None) -> dict[str, object]:
+def hardware_status(hw: Hardware | None = None) -> dict[str, object]:
     """Hardware/offload snapshot for /api/model/status. `offload` is
     "unknown" before the first load; a zero layer count is reported as "cpu"
     even when CUDA is available so the UI can warn about failed offload."""
@@ -103,7 +103,7 @@ def hardware_status(hw: Optional["Hardware"] = None) -> dict[str, object]:
             from engine.hardware import detect
 
             hw = detect()
-        except Exception:
+        except ImportError, OSError, RuntimeError:
             hw = None
     level = _STATE.get("offload_level")
     if level is None:
@@ -153,7 +153,7 @@ def _auto_gpu_layers(path: str | None = None) -> int:
             return 999
         fraction = max(0.0, min(0.95, free_gb / need_gb if need_gb > 0 else 0.0))
         return max(1, int(999 * fraction))
-    except Exception:
+    except ImportError, OSError, TypeError, RuntimeError, ValueError:
         return 0
 
 
@@ -176,7 +176,7 @@ def _resolved_threads() -> int:
         from engine.hardware import physical_core_estimate
 
         return physical_core_estimate()
-    except Exception:
+    except ImportError, OSError, RuntimeError:
         logical = os.cpu_count() or 2
         return max(1, logical // 2 if logical >= 16 else logical)
 
@@ -262,8 +262,8 @@ def _load_sync() -> None:
                 max_tokens=1,
                 temperature=0.0,
             )
-        except Exception:
-            pass
+        except RuntimeError:
+            logger.exception("Model warm-up failed.")
         _STATE["model"] = llm
         _STATE["path"] = path
         _STATE["error"] = None
@@ -373,7 +373,7 @@ async def chat_stream(messages: list[dict[str, str]], temperature: float = 0.2):
                 elif reasoning and not in_reasoning:
                     in_reasoning = True  # suppress reasoning from the UI stream
             loop.call_soon_threadsafe(queue.put_nowait, ("done", ""))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             loop.call_soon_threadsafe(queue.put_nowait, ("error", str(e)))
 
     threading.Thread(target=run, daemon=True).start()
@@ -407,3 +407,8 @@ def unload() -> None:
         _STATE["path"] = None
         _STATE["error"] = None
         _STATE["offload_level"] = None
+
+
+def get_model():
+    ensure_loaded()
+    return _STATE["model"]
