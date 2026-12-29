@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from engine import chat, chat_stream
+from workflows.dispatcher import dispatch_workflow
 
 from .. import rag, store
 from .. import report_intent as ri
@@ -156,6 +157,24 @@ async def chat_stream_endpoint(req: ChatRequest):
             yield reply
 
         return StreamingResponse(generator(), media_type="text/plain")
+
+    # Check if current role has a dedicated workflow and route it to that workflow
+    specialist_result = await dispatch_workflow(
+        role=role,
+        engagement_id=req.engagement_id,
+        message=req.message,
+        history=req.history,
+    )
+
+    if specialist_result is not None:
+        # Return specialist response
+        async def specialist_generator():
+            await _persist_turn(req.engagement_id, req.message, specialist_result)
+            yield specialist_result
+
+        return StreamingResponse(specialist_generator(), media_type="text/plain")
+    # Otherwise, continue with existing Fortis workflow
+
     messages = rag.build_chat_messages(
         req.engagement_id,
         req.message,
