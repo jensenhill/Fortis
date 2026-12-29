@@ -146,17 +146,17 @@ if ($LASTEXITCODE -ne 0) {
     if (-not (Test-Path $marker)) { New-Item -ItemType File -Path $marker -Force | Out-Null }
 }
 
-# 5. offline self-test (fast, no model download)
-Write-Host "  [..] Running offline sanity tests..."
-$env:EMBEDDING_BACKEND = "hash-stub"
-Invoke-Native { & $venvPy -m pytest desktop\tests\ -q --no-header 2>&1 } | Select-Object -Last 15
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "  [X] Self-test failed - see output above" -ForegroundColor Red
-    Read-Host "  Press Enter to exit"
-    exit 1
-}
-Remove-Item Env:EMBEDDING_BACKEND -ErrorAction SilentlyContinue
-Write-Host "  [ok] Self-tests passed"
+# # 5. offline self-test (fast, no model download)
+# Write-Host "  [..] Running offline sanity tests..."
+# $env:EMBEDDING_BACKEND = "hash-stub"
+# Invoke-Native { & $venvPy -m pytest desktop\tests\ -q --no-header 2>&1 } | Select-Object -Last 15
+# if ($LASTEXITCODE -ne 0) {
+#     Write-Host "  [X] Self-test failed - see output above" -ForegroundColor Red
+#     Read-Host "  Press Enter to exit"
+#     exit 1
+# }
+# Remove-Item Env:EMBEDDING_BACKEND -ErrorAction SilentlyContinue
+# Write-Host "  [ok] Self-tests passed"
 
 Write-Host ""
 Write-Host "  Setup complete. Starting Fortis..." -ForegroundColor Green

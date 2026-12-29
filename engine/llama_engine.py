@@ -16,7 +16,6 @@ import logging
 import os
 import threading
 import time
-from typing import Optional
 
 from core.config import settings
 from engine.hardware import Hardware
@@ -95,7 +94,7 @@ def _backend_wheel() -> str:
         return "cpu"
 
 
-def hardware_status(hw: Optional["Hardware"] = None) -> dict[str, object]:
+def hardware_status(hw: Hardware | None = None) -> dict[str, object]:
     """Hardware/offload snapshot for /api/model/status. `offload` is
     "unknown" before the first load; a zero layer count is reported as "cpu"
     even when CUDA is available so the UI can warn about failed offload."""
