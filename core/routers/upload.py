@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import os
 import re
 import uuid
@@ -67,7 +68,7 @@ async def upload_file(
 
     display_name = _safe_disk_filename(_clean_filename(file.filename)) or file.filename
     chunks = chunk_text_enriched(text, display_name)
-    n_added = vectorstore.add_user_document_chunks(engagement_id, display_name, chunks)
+    n_added = vectorstore.add_user_document_chunks(engagement_id, display_name, chunks, safe_name, datetime.now(timezone.utc).isoformat())
 
     return {
         "filename": display_name,

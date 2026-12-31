@@ -1,5 +1,7 @@
 import json
+import logging
 
+logger = logging.getLogger(__name__)
 
 SUSPICIOUS_EMAIL = """
 From: Security Team
@@ -42,11 +44,11 @@ try:
         framework = json.load(file)
     nist_tn_2276 = json.dumps(framework)
 except FileNotFoundError:
-    print(f"NIST TN 2276 framework file not found at {framework_file_path}.")
+    logger.error("NIST TN 2276 framework file not found at %s", framework_file_path)
 except json.JSONDecodeError:
-    print("NIST TN 2276 framework file contained invalid JSON.")
+    logger.error("NIST TN 2276 framework file contained invalid JSON.")
 except PermissionError:
-    print(f"Permission was denied when accessing the NIST TN 2276 framework file at {framework_file_path}.")
+    logger.error("Permission was denied when accessing the NIST TN 2276 framework file at %s", framework_file_path)
 
 # Modified version of a prompt geneted by AI (see ai-logs/Phishing Indicator Extraction Prompt...)
 INDICATOR_EXTRACTION=f"""

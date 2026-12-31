@@ -6,6 +6,7 @@ import os
 import re
 from urllib.parse import urlparse
 
+from dotenv import load_dotenv
 import requests
 
 from engine.llama_engine import get_model
@@ -13,6 +14,7 @@ from workflows.phishing import prompts
 
 
 logger = logging.getLogger(__name__)
+load_dotenv()
 
 @dataclass
 class Email:
@@ -98,12 +100,12 @@ class Agent:
                 if response.status_code == 200:
                     results.append(response.json()["data"]["attributes"]["last_analysis_stats"])
                 else:
-                    print("Error", response.status_code, response.text)
+                    logger.error("Failed to query VirusTotal API: %s", response.text)
             except requests.RequestException as exc:
-                logger.warning("Failed to make an API request to VirusTotal for the scan results: %s", exc)
+                logger.warning("Failed to query VirusTotal API: %s", exc)
                 return None, None
             except (ValueError, KeyError, TypeError) as exc:
-                logger.warning("Unexpected VirusTotal response %s", exc)
+                logger.warning("Unexpected VirusTotal response: %s", exc)
                 return None, None
 
         # Caluclate a risk score and consider the highest
@@ -146,7 +148,7 @@ class Agent:
         try:
             indicators = json.loads(response)
         except json.JSONDecodeError as exc:
-            print(f"Invalid JSON: {exc}")
+            logger.error("Invalid JSON returned by the agent: %s", exc.msg)
             return None
 
         relevant_indicators = []
@@ -202,9 +204,9 @@ Note: This is the highest risk score if multiple URLs are present.
             # 1. Extract any URLs
             email.urls = self._extract_urls(email)
 
-            # 2. Scan URLs if present
-            if len(email.urls) > 0:
-                email.scan_risk_score, email.scan_risk_category = self._scan_urls(email)
+            # # 2. Scan URLs if present
+            # if len(email.urls) > 0:
+            #     email.scan_risk_score, email.scan_risk_category = self._scan_urls(email)
 
             # 3. Extract phishing indicators
             email.phishing_indicators = self._extract_phishing_indicators(email)
