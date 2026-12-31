@@ -17,7 +17,9 @@ async def run_phishing_workflow(
     """
     attachment_path = get_latest_uploaded_file(engagement_id)
     if attachment_path is None:
-        return "An email file must have been provided in order to use the Phishing role."
+        return (
+            "An email file must have been provided in order to use the Phishing role."
+        )
 
     email_body = attachment_path.read_text(encoding="utf-8")
     email = Email(body=email_body)
@@ -27,6 +29,6 @@ async def run_phishing_workflow(
     start = time.perf_counter()
     reports = agent.run()
     end = time.perf_counter()
-    
-    logger.info("Agent execution time was %.2f seconds.", end-start)
+
+    logger.info("Agent execution time was %.2f seconds.", end - start)
     return reports[0]

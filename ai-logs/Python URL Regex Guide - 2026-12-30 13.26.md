@@ -54,29 +54,31 @@ This regex handles protocols (`http`, `https`), subdomains, ports, paths, query 
 ```python
 import re
 
+
 def extract_urls(text):
     # The Regex Pattern
     # 1. (https?:\/\/|www\.) : Starts with http://, https://, or www.
     # 2. ([^\s\.,\?!\/&lt;&gt;"]+)  : Matches the main body of the URL (no spaces or common punctuation)
     # 3. (?:\/[^\s\.,\?!\/&lt;&gt;"]*)? : Optionally matches the path/query/fragment
-    url_pattern = r'(https?://\S+|www\.\S+)'
-    
+    url_pattern = r"(https?://\S+|www\.\S+)"
+
     # Refined regex for high accuracy:
     regex = re.compile(
-        r'(?:https?://|www\.)'          # Protocol or www
-        r'(?:[a-zA-Z]|[0-9]|[$-_.~can]*)' # Domain name characters
-        r'\.[a-zA-Z0-9.\-]+'              # Domain extension
-        r'\b(?::\d+)?'                    # Optional Port
-        r'(?:/[^\s]*)?',                  # Optional Path
-        re.IGNORECASE
+        r"(?:https?://|www\.)"  # Protocol or www
+        r"(?:[a-zA-Z]|[0-9]|[$-_.~can]*)"  # Domain name characters
+        r"\.[a-zA-Z0-9.\-]+"  # Domain extension
+        r"\b(?::\d+)?"  # Optional Port
+        r"(?:/[^\s]*)?",  # Optional Path
+        re.IGNORECASE,
     )
-    
+
     # Find all matches
     matches = regex.findall(text)
-    
+
     # Clean up trailing punctuation (common issue with regex in sentences)
-    cleaned_matches = [m.rstrip('.,?!') for m in matches]
+    cleaned_matches = [m.rstrip(".,?!") for m in matches]
     return cleaned_matches
+
 
 # Example Usage
 text = """
@@ -101,7 +103,7 @@ import re
 text = "Visit https://google.com or http://github.com/user"
 
 # Matches anything starting with http/https until a whitespace
-urls = re.findall(r'https?://\S+', text)
+urls = re.findall(r"https?://\S+", text)
 
 print(urls)
 # Output: ['https://google.com', 'http://github.com/user']
@@ -126,6 +128,7 @@ If you want to customize the "Robust" version, here is what the parts mean:
 3.  **Validation**: If you need to **validate** if a string is a URL (rather than extracting it), use `urllib.parse`:
     ```python
     from urllib.parse import urlparse
+
 
     def is_valid_url(url):
         try:

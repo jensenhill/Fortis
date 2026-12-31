@@ -1,24 +1,25 @@
 import base64
-from dataclasses import dataclass, field
 import json
 import logging
 import os
 import re
+from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from dotenv import load_dotenv
 import requests
+from dotenv import load_dotenv
 
 from engine.llama_engine import get_model
 from workflows.phishing import prompts
 
-
 logger = logging.getLogger(__name__)
 load_dotenv()
+
 
 @dataclass
 class Email:
     """A class representing an email provided by the user."""
+
     body: str
     urls: list[str] = field(default_factory=list)
     scan_risk_score: float | None = None
@@ -28,12 +29,12 @@ class Email:
 
 class Agent:
     """Agent workflow containing the attributes and methods required to analyse an Email."""
+
     def __init__(self, emails: list[Email]):
         """Initialise the agent workflow."""
         self.role = "user"
         self.model = get_model()
         self.emails = emails
-
 
     def _send_message(self, message: str) -> str:
         """Send a message to the loaded model, returning a response."""
@@ -42,14 +43,13 @@ class Agent:
         )
         return response["choices"][0]["message"]["content"]
 
-
     def _extract_urls(self, email: Email) -> list[str]:
         """Checks if a URL is in the email, returning a list of URLs if present or an empty list if not."""
         # Regex pattern provided by local AI (see ai-logs/Python URL Regex Guide...)
         url_pattern = r"(https?://\S+|www\.\S+)"
 
         urls = re.findall(url_pattern, email.body, re.IGNORECASE)
-        
+
         valid_urls = []
         # Validate ny extracted URLs
         for url in urls:
@@ -61,9 +61,8 @@ class Agent:
 
             if parsed.netloc and parsed.scheme in ("http", "https"):
                 valid_urls.append(url)
-        
-        return list(dict.fromkeys(valid_urls)) # Removes duplicate URLs
 
+        return list(dict.fromkeys(valid_urls))  # Removes duplicate URLs
 
     def _scan_urls(self, email: Email) -> tuple:
         """
@@ -72,16 +71,20 @@ class Agent:
         """
         URL_COUNT_MAXIMIM = 3
         urls_to_scan = email.urls
-        
+
         # Prevent misuse of the API
         if len(urls_to_scan) > URL_COUNT_MAXIMIM:
-            logger.warning(f"A significant number of URLs was provided. Only the first {URL_COUNT_MAXIMIM} will be scanned.")
+            logger.warning(
+                f"A significant number of URLs was provided. Only the first {URL_COUNT_MAXIMIM} will be scanned."
+            )
             urls_to_scan = urls_to_scan[:3]
 
         # Check if an API key was provided
         api_key = os.getenv("VT_API_KEY")
         if api_key is None:
-            logger.warning("The application did not attempt to scan the URL(s) as an API key has not been provided in the .env file.")
+            logger.warning(
+                "The application did not attempt to scan the URL(s) as an API key has not been provided in the .env file."
+            )
             return None, None
 
         # Query the VirusTotal API
@@ -98,7 +101,9 @@ class Agent:
                 response.raise_for_status()
 
                 if response.status_code == 200:
-                    results.append(response.json()["data"]["attributes"]["last_analysis_stats"])
+                    results.append(
+                        response.json()["data"]["attributes"]["last_analysis_stats"]
+                    )
                 else:
                     logger.error("Failed to query VirusTotal API: %s", response.text)
             except requests.RequestException as exc:
@@ -120,7 +125,7 @@ class Agent:
                 continue
 
             # Risk = (Malicious + Suspicious)/(Malicious + Suspicious + Harmless + Undetected) * 100
-            risk = ((malicious + suspicious) / total)*100
+            risk = ((malicious + suspicious) / total) * 100
             risk_scores.append(risk)
 
         scan_risk_score = None
@@ -136,10 +141,9 @@ class Agent:
             scan_risk_category = risk_category
         return scan_risk_score, scan_risk_category
 
-
     def _extract_phishing_indicators(self, email: Email) -> list[dict] | None:
         """Asks the model to extract phishing indicators using the NIST TN 2276 framework."""
-        
+
         response = self._send_message(f"{prompts.INDICATOR_EXTRACTION}\n{email.body}")
         # Some models may wrap their response in markdown
         response = response.strip().removeprefix("```json").removesuffix("```").strip()
@@ -159,11 +163,10 @@ class Agent:
 
         return relevant_indicators
 
-
     def _generate_report(self, email: Email) -> str:
         """Asks the model to generate a report that communicates results to the user."""
         # Add URLs detected in the email
-        urls_detected = f"\n\nURLS DETECTED\n{", ".join(email.urls)}"
+        urls_detected = f"\n\nURLS DETECTED\n{', '.join(email.urls)}"
 
         # Add results from the URL scan (if applicable)
         scan_results = "\n\nURL SCAN RESULTS\n"
@@ -177,7 +180,9 @@ Note: This is the highest risk score if multiple URLs are present.
             if len(email.urls) > 0:
                 scan_results += "There was an error while scanning the URL - make this clear in the report."
             else:
-                scan_results += "There are no scan results since no URLs were extracted."
+                scan_results += (
+                    "There are no scan results since no URLs were extracted."
+                )
 
         # Add results from the phishing indicator extraction (if applicable)
         phishing_indicators = "\n\nPHISHING INDICATORS\n"
@@ -192,15 +197,19 @@ Note: This is the highest risk score if multiple URLs are present.
         # Add email
         email_body = f"\n\nEMAIL RECEIVED\n{email.body}"
 
-        response = self._send_message(prompts.REPORT_GENERATION+urls_detected+scan_results+phishing_indicators+email_body)
+        response = self._send_message(
+            prompts.REPORT_GENERATION
+            + urls_detected
+            + scan_results
+            + phishing_indicators
+            + email_body
+        )
         return response
-
 
     def run(self) -> list[str]:
         """Execute the agent workflow, returning the final list of reports."""
         reports = []
         for email in self.emails:
-
             # 1. Extract any URLs
             email.urls = self._extract_urls(email)
 

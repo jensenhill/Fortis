@@ -48,10 +48,13 @@ except FileNotFoundError:
 except json.JSONDecodeError:
     logger.error("NIST TN 2276 framework file contained invalid JSON.")
 except PermissionError:
-    logger.error("Permission was denied when accessing the NIST TN 2276 framework file at %s", framework_file_path)
+    logger.error(
+        "Permission was denied when accessing the NIST TN 2276 framework file at %s",
+        framework_file_path,
+    )
 
 # Modified version of a prompt geneted by AI (see ai-logs/Phishing Indicator Extraction Prompt...)
-INDICATOR_EXTRACTION=f"""
+INDICATOR_EXTRACTION = f"""
 You are a specialist system for phishing detection.
 Analyze the provided email against a specific framework of phishing indicators.
 You must evaluate every single indicator provided in the framework sequentially.
