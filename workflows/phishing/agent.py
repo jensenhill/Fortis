@@ -62,6 +62,7 @@ class Agent:
             if parsed.netloc and parsed.scheme in ("http", "https"):
                 valid_urls.append(url)
 
+        logger.info("The following URLs were extracted: %s", str(valid_urls))
         return list(dict.fromkeys(valid_urls))  # Removes duplicate URLs
 
     def _scan_urls(self, email: Email) -> tuple:
@@ -69,6 +70,8 @@ class Agent:
         Scans the Email's URLs using VirusTotal, returning the highest risk score and category.
         If the scan could not be completed, None is returned.
         """
+        logger.info("Started scanning the URLs: %s", str(email.urls))
+
         URL_COUNT_MAXIMIM = 3
         urls_to_scan = email.urls
 
@@ -139,11 +142,18 @@ class Agent:
             if highest_risk > 10:
                 risk_category = "high"
             scan_risk_category = risk_category
+
+        logger.info(
+            "The URLs have been successfully scanned. The highest risk score was %i and risk category %s.",
+            scan_risk_score,
+            scan_risk_category,
+        )
         return scan_risk_score, scan_risk_category
 
     def _extract_phishing_indicators(self, email: Email) -> list[dict] | None:
         """Asks the model to extract phishing indicators using the NIST TN 2276 framework."""
 
+        logger.info("Tasked the agent with extracting phishing indicators.")
         response = self._send_message(f"{prompts.INDICATOR_EXTRACTION}\n{email.body}")
         # Some models may wrap their response in markdown
         response = response.strip().removeprefix("```json").removesuffix("```").strip()
@@ -161,10 +171,13 @@ class Agent:
                 indicator.pop("present")
                 relevant_indicators.append(indicator)
 
+        logger.info("Phishing indicators were successfully extracted from the email.")
         return relevant_indicators
 
     def _generate_report(self, email: Email) -> str:
         """Asks the model to generate a report that communicates results to the user."""
+        logger.info("Tasked the agent with generating the report.")
+
         # Add URLs detected in the email
         urls_detected = f"\n\nURLS DETECTED\n{', '.join(email.urls)}"
 
@@ -204,18 +217,26 @@ Note: This is the highest risk score if multiple URLs are present.
             + phishing_indicators
             + email_body
         )
+
+        logger.info("The report was successfully generated.")
         return response
 
     def run(self) -> list[str]:
         """Execute the agent workflow, returning the final list of reports."""
+        logger.info("Agent execution has successfully started")
+
         reports = []
         for email in self.emails:
             # 1. Extract any URLs
             email.urls = self._extract_urls(email)
 
-            # # 2. Scan URLs if present
-            # if len(email.urls) > 0:
-            #     email.scan_risk_score, email.scan_risk_category = self._scan_urls(email)
+            # 2. Scan URLs if present
+            if len(email.urls) > 0:
+                email.scan_risk_score, email.scan_risk_category = self._scan_urls(email)
+            else:
+                logger.info(
+                    "No URLs were present in the email, so the scanning stage will be skipped."
+                )
 
             # 3. Extract phishing indicators
             email.phishing_indicators = self._extract_phishing_indicators(email)
