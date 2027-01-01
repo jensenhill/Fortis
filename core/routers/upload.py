@@ -3,6 +3,7 @@ import re
 import uuid
 from datetime import UTC, datetime
 
+import aiofiles
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from .. import store, vectorstore
@@ -31,10 +32,14 @@ def _safe_disk_filename(name: str) -> str:
     return base[:_MAX_FILENAME_LENGTH] or "upload.bin"
 
 
+_FILE = File(...)
+_ENGAGEMENT_ID = Form(...)
+
+
 @router.post("")
 async def upload_file(
-    file: UploadFile = File(...),
-    engagement_id: str = Form(...),
+    file: UploadFile = _FILE,
+    engagement_id: str = _ENGAGEMENT_ID,
 ):
     if not store.get_engagement(engagement_id):
         raise HTTPException(
@@ -53,14 +58,14 @@ async def upload_file(
         f"{uuid.uuid4().hex[:8]}_{_safe_disk_filename(_clean_filename(file.filename))}"
     )
     save_path = os.path.join(settings.upload_dir, safe_name)
-    with open(save_path, "wb") as f:
-        f.write(contents)
+    async with aiofiles.open(save_path, "wb") as f:
+        await f.write(contents)
 
     try:
         text = extract_text(save_path)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    except Exception as e:
+    except (OSError, RuntimeError) as e:
         raise HTTPException(400, f"Could not parse file: {type(e).__name__}: {e}")
 
     if not text.strip():
