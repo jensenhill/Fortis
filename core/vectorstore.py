@@ -19,10 +19,16 @@ _user_docs = _client.get_or_create_collection(USER_DOCS_COLLECTION)
 _frameworks = _client.get_or_create_collection(FRAMEWORKS_COLLECTION)
 
 
+def get_latest_uploaded_file_metadata(engagement_id: str):
+    return _user_docs.get(where={"engagement_id": engagement_id}, include=["metadatas"])
+
+
 def add_user_document_chunks(
     engagement_id: str,
     filename: str,
     chunks: list[str],
+    disk_filename: str | None = None,
+    uploaded_at: str | None = None,
 ) -> int:
     if not chunks:
         return 0
@@ -31,7 +37,13 @@ def add_user_document_chunks(
         for i in range(len(chunks))
     ]
     metadatas = [
-        {"engagement_id": engagement_id, "filename": filename, "chunk_index": i}
+        {
+            "engagement_id": engagement_id,
+            "filename": filename,
+            "chunk_index": i,
+            "disk_filename": disk_filename or filename,
+            "uploaded_at": uploaded_at or "",
+        }
         for i in range(len(chunks))
     ]
     embeddings = embed_texts(chunks)
