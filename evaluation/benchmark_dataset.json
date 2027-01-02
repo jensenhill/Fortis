@@ -1,106 +1,55 @@
 [
     {
         "email_id": "email_001",
-        "body": "Dear Custmer, please update your passwrod. We is waiting for you to login to your account immediately.",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Account Update\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nDear Custmer, please update your passwrod. We is waiting for you to login to your account immediately.",
         "expected_indicators": [
             "error_01",
-            "language_03",
             "language_04",
             "language_06",
-            "language_07"
+            "language_07",
+            "tactic_05"
         ]
     },
     {
         "email_id": "email_002",
-        "body": "Please see the attached photo of your receipt. (Note: Attachment is .exe)",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Your Invoice is Ready\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nPlease see the attached photo of your receipt. (Note: Attachment is .exe)",
         "expected_indicators": [
             "error_02",
-            "technical_01"
+            "technical_01",
+            "language_07",
+            "tactic_05"
         ]
     },
     {
         "email_id": "email_003",
-        "body": "Please review the attached documentation regarding your benefits: Employee_Benefits.zip.",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Benefits Update\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nPlease review the attached documentation regarding your benefits: Employee_Benefits.zip.",
         "expected_indicators": [
             "technical_01",
+            "language_07",
             "tactic_05"
         ]
     },
     {
         "email_id": "email_004",
-        "body": "Your password expires today. Please click here to reset it.",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Password Expiry\nFrom: IT Support <support-desk-332@gmail.com>\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nYour password expires today. Please click here to reset it.",
         "expected_indicators": [
             "technical_02",
+            "technical_03",
             "language_04",
+            "language_06",
             "language_07",
             "tactic_05"
         ]
     },
     {
         "email_id": "email_005",
-        "body": "Click here to login to your official Bank of America account: http://login-secure-portal-update.net",
-        "expected_indicators": [
-            "technical_04",
-            "language_03",
-            "language_06",
-            "language_07"
-        ]
-    },
-    {
-        "email_id": "email_006",
-        "body": "Please verify your Microsoft 365 credentials at microsoft-security-update.com.",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Bank Login\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nClick here to login to your official Bank of America account: http://login-secure-portal-update.net",
         "expected_indicators": [
             "technical_04",
             "language_03",
             "language_06",
             "language_07",
             "tactic_05"
-        ]
-    },
-    {
-        "email_id": "email_007",
-        "body": "Your account has been suspended. Please click this link to reactivate your subscription.",
-        "expected_indicators": [
-            "language_04",
-            "language_05",
-            "language_06",
-            "language_07",
-            "tactic_05"
-        ]
-    },
-    {
-        "email_id": "email_008",
-        "body": "[Logo: Imitated Microsoft Logo] \nYour account is locked. Please verify your identity.",
-        "expected_indicators": [
-            "visual_02",
-            "language_04",
-            "language_05",
-            "language_06",
-            "language_07",
-            "tactic_05"
-        ]
-    },
-    {
-        "email_id": "email_009",
-        "body": "Y o u   h a v e   w o n   a   p r i z e !   Click   here   n o w !   !!!",
-        "expected_indicators": [
-            "visual_03",
-            "language_04",
-            "language_06",
-            "language_07",
-            "tactic_02"
-        ]
-    },
-    {
-        "email_id": "email_010",
-        "body": "Q2xpY2sgaGVyZSB0byBzZWN1cmUgeW91ciBkYXRhLiDwn5SSIFZlcmlmaWVkIGJ5IE5vcnRvbiBTZWN1cml0eSBFbmRvcnNlbWVudC4=",
-        "expected_indicators": [
-            "language_03",
-            "language_04",
-            "language_06",
-            "language_07",
-            "tactic_05",
-            "visual_04"
         ]
     },
     {

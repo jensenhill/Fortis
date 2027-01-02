@@ -3,3 +3,5 @@ pytest
 httpx
 bandit
 ruff
+scikit-learn
+pandas
