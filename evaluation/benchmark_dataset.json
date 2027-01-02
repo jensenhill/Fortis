@@ -1,0 +1,321 @@
+[
+    {
+        "email_id": "email_001",
+        "body": "Dear Custmer, please update your passwrod. We is waiting for you to login to your account immediately.",
+        "expected_indicators": [
+            "error_01",
+            "language_03",
+            "language_04",
+            "language_06",
+            "language_07"
+        ]
+    },
+    {
+        "email_id": "email_002",
+        "body": "Please see the attached photo of your receipt. (Note: Attachment is .exe)",
+        "expected_indicators": [
+            "error_02",
+            "technical_01"
+        ]
+    },
+    {
+        "email_id": "email_003",
+        "body": "Please review the attached documentation regarding your benefits: Employee_Benefits.zip.",
+        "expected_indicators": [
+            "technical_01",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_004",
+        "body": "Your password expires today. Please click here to reset it.",
+        "expected_indicators": [
+            "technical_02",
+            "language_04",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_005",
+        "body": "Click here to login to your official Bank of America account: http://login-secure-portal-update.net",
+        "expected_indicators": [
+            "technical_04",
+            "language_03",
+            "language_06",
+            "language_07"
+        ]
+    },
+    {
+        "email_id": "email_006",
+        "body": "Please verify your Microsoft 365 credentials at microsoft-security-update.com.",
+        "expected_indicators": [
+            "technical_04",
+            "language_03",
+            "language_06",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_007",
+        "body": "Your account has been suspended. Please click this link to reactivate your subscription.",
+        "expected_indicators": [
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_008",
+        "body": "[Logo: Imitated Microsoft Logo] \nYour account is locked. Please verify your identity.",
+        "expected_indicators": [
+            "visual_02",
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_009",
+        "body": "Y o u   h a v e   w o n   a   p r i z e !   Click   here   n o w !   !!!",
+        "expected_indicators": [
+            "visual_03",
+            "language_04",
+            "language_06",
+            "language_07",
+            "tactic_02"
+        ]
+    },
+    {
+        "email_id": "email_010",
+        "body": "Q2xpY2sgaGVyZSB0byBzZWN1cmUgeW91ciBkYXRhLiDwn5SSIFZlcmlmaWVkIGJ5IE5vcnRvbiBTZWN1cml0eSBFbmRvcnNlbWVudC4=",
+        "expected_indicators": [
+            "language_03",
+            "language_04",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "visual_04"
+        ]
+    },
+    {
+        "email_id": "email_006",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Microsoft Security\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nPlease verify your Microsoft 365 credentials at microsoft-security-update.com.",
+        "expected_indicators": [
+            "technical_04",
+            "language_03",
+            "language_06",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_007",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Subscription Alert\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nYour account has been suspended. Please click this link to reactivate your subscription.",
+        "expected_indicators": [
+            "technical_03",
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_008",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Security Alert\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\n[Logo: Imitated Microsoft Logo] \nYour account is locked. Please verify your identity.",
+        "expected_indicators": [
+            "visual_02",
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "tactic_05"
+        ]
+    },
+    {
+        "email_id": "email_009",
+        "text": "Content-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: WINNER\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nY o u   h a v e   w o n   a   p r i z e !   Click   here   n o w !   \n!!!   !!!",
+        "expected_indicators": [
+            "technical_03",
+            "language_04",
+            "language_06",
+            "language_07",
+            "tactic_02",
+            "visual_03"
+        ]
+    },
+    {
+        "email_id": "email_010",
+        "text": "Content-Type: text/plain; charset=\"utf-8\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: base64\nSubject: Secure Your Data\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nQ2xpY2sgaGVyZSB0byBzZWN1cmUgeW91ciBkYXRhLiDwn5SSIFZlcmlmaWVkIGJ5IE5vcnRvbiBTZWN1cml0eSBFbmRvcnNlbWVudC4=",
+        "expected_indicators": [
+            "technical_03",
+            "language_04",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "visual_04"
+        ]
+    },
+    {
+        "email_id": "email_011",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Update\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nYour account is updated. \n\nDisclaimer: This is a standard legal notice. All rights reserved. Trademark and copyright info included.",
+        "expected_indicators": [
+            "language_01",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_012",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Locked\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nYour account is locked. Also, did you see the weather today? It's quite rainy in the city. Click here to unlock.",
+        "expected_indicators": [
+            "language_02",
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "technical_03",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_013",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Verification\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nTo verify your identity, please reply to this email with your Social Security Number and current login password.",
+        "expected_indicators": [
+            "language_03",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_014",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: URGENT\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nURGENT: Your account will be deleted in 15 minutes. You must act NOW to prevent data loss.",
+        "expected_indicators": [
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_015",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Debt Notice\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nFailure to settle your outstanding debt by midnight will result in immediate legal action and the repossession of your vehicle.",
+        "expected_indicators": [
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_016",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Expired\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nDear Customer, your subscription has expired. Please click here to renew.",
+        "expected_indicators": [
+            "language_06",
+            "language_07",
+            "technical_03",
+            "language_04",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_017",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Package Delay\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nYour package is delayed. Click the link to re-route it.",
+        "expected_indicators": [
+            "language_06",
+            "language_07",
+            "technical_03",
+            "language_04",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_018",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Help Now\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nUrgent: Help us save the puppies from the flood! Donate $50 right now to make a difference.",
+        "expected_indicators": [
+            "language_06",
+            "language_07",
+            "language_04",
+            "tactic_01",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_019",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Congratulations\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nCongratulations! You've won a $1,000,000 Amazon gift card. Click here to claim your prize!",
+        "expected_indicators": [
+            "language_06",
+            "language_07",
+            "technical_03",
+            "tactic_02",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_020",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Happy Birthday\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\n",
+        "expected_indicators": [
+            "language_06",
+            "language_07",
+            "tactic_03",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_021",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Flash Sale\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nFLASH SALE! Use code SAVE50 in the next 10 minutes to get 50% off all electronics!",
+        "expected_indicators": [
+            "language_04",
+            "language_06",
+            "language_07",
+            "tactic_04",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_022",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: FedEx Delivery\nFrom: sender@example.com\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nFedEx: Your package is held at our warehouse due to a missing signature. Pay the fee here to release.",
+        "expected_indicators": [
+            "language_04",
+            "language_05",
+            "language_06",
+            "language_07",
+            "technical_03",
+            "tactic_05",
+            "visual_01"
+        ]
+    },
+    {
+        "email_id": "email_023",
+        "text": "From MAILER-DAEMON Fri Jan  1 11:36:16 2027\nContent-Type: text/plain; charset=\"us-ascii\"\nMIME-Version: 1.0\nContent-Transfer-Encoding: 7bit\nSubject: Urgent Request\nFrom: CEO Name\nDate: Mon, 25 May 2025 10:00:00 +0000\n\nI'm in a meeting and can't talk. I need you to buy five $100 gift cards for a client right now and send me the codes.",
+        "expected_indicators": [
+            "technical_02",
+            "language_03",
+            "language_04",
+            "language_06",
+            "language_07",
+            "tactic_05",
+            "tactic_06"
+        ]
+    }
+]
+
+
